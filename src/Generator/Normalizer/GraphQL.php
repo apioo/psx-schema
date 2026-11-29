@@ -29,14 +29,4 @@ namespace PSX\Schema\Generator\Normalizer;
  */
 class GraphQL extends NormalizerAbstract
 {
-    protected function sanitizeName(string $name): string
-    {
-        if (preg_match('/^[a-zA-Z0-9]*$/', $name)) {
-            return $name;
-        }
-
-        $name = ucwords(str_replace(['.', '-', '_'], ' ', $name));
-
-        return (string) preg_replace('/[^a-zA-Z0-9]/', '', $name);
-    }
 }

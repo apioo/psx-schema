@@ -169,11 +169,32 @@ abstract class NormalizerAbstract implements NormalizerInterface
      */
     protected function sanitizeName(string $name): string
     {
-        if (preg_match('/^[a-zA-Z_]*$/', $name)) {
-            return $name;
+        $sanitized = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', $name);
+        if ($sanitized === '') {
+            return '';
         }
 
-        return (string) preg_replace('/[^a-zA-Z_]/', '_', $name);
+        $leadingDigits = [
+            '0' => 'zero_',
+            '1' => 'one_',
+            '2' => 'two_',
+            '3' => 'three_',
+            '4' => 'four_',
+            '5' => 'five_',
+            '6' => 'six_',
+            '7' => 'seven_',
+            '8' => 'eight_',
+            '9' => 'nine_',
+        ];
+
+        $firstChar = $sanitized[0];
+        if (isset($leadingDigits[$firstChar])) {
+            $rest = ltrim(substr($sanitized, 1), '_');
+
+            return $rest === '' ? rtrim($leadingDigits[$firstChar], '_') : $leadingDigits[$firstChar] . $rest;
+        }
+
+        return $sanitized;
     }
 
     private function case(string $name, int $style): string
