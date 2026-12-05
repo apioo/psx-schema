@@ -38,3 +38,50 @@ jobs:
         run: composer install --no-interaction --no-ansi --no-progress
       - name: Run PHPUnit
         run: vendor/bin/phpunit
+  generated-code:
+    name: "Generated code (${{ matrix.language }})"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, go, java, php, python, rust, typescript]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          coverage: none
+      - name: Composer install
+        run: composer install --no-interaction --no-ansi --no-progress
+      - name: Generate fixtures
+        run: |
+          find tests/Generator/resource/${{ matrix.language }} -type f -delete
+          vendor/bin/phpunit tests/Generator
+      - name: Install .NET
+        if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Go
+        if: matrix.language == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+      - name: Install Java
+        if: matrix.language == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download Jackson
+        if: matrix.language == 'java'
+        run: |
+          curl -fsSL -o /tmp/jackson-annotations.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.17.1/jackson-annotations-2.17.1.jar
+          echo "JAVA_CLASSPATH=/tmp/jackson-annotations.jar" >> "$GITHUB_ENV"
+      - name: Install Pydantic
+        if: matrix.language == 'python'
+        run: pip install "pydantic>=2,<3"
+      - name: Compile
+        run: bash tests/compile-generated.sh ${{ matrix.language }}
