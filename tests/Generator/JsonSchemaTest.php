@@ -24,6 +24,7 @@ use PSX\Schema\Definitions;
 use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Generator\Config;
 use PSX\Schema\Generator\JsonSchema;
+use PSX\Schema\Generator\JsonSchemaOpenAI;
 use PSX\Schema\Schema;
 use PSX\Schema\Type\Factory\DefinitionTypeFactory;
 use PSX\Schema\Type\Factory\PropertyTypeFactory;
@@ -116,6 +117,40 @@ class JsonSchemaTest extends GeneratorTestCase
         $this->expectException(GeneratorException::class);
 
         $generator->generate($this->getComplexSchema());
+    }
+
+    public function testGenerateRecursiveRoot(): void
+    {
+        $definitions = new Definitions();
+        $struct = DefinitionTypeFactory::getStruct();
+        $struct->addProperty('child', PropertyTypeFactory::getReference('Node'));
+        $definitions->addType('Node', $struct);
+
+        $actual = json_decode((string) (new JsonSchema())->generate(new Schema($definitions, 'Node')));
+
+        $this->assertSame('#/definitions/Node', $actual->properties->child->{'$ref'});
+        $this->assertObjectHasProperty('Node', $actual->definitions);
+    }
+
+    public function testGenerateRootUnion(): void
+    {
+        $schema = new Schema($this->getUnionSchema()->getDefinitions(), 'Common_FormElement');
+
+        $actual = json_decode((string) (new JsonSchemaOpenAI())->generate($schema));
+
+        $this->assertCount(4, $actual->anyOf);
+        $this->assertSame(['http://fusio-project.org/ns/2015/form/input'], $actual->{'$defs'}->Common_FormElementInput->properties->type->enum);
+    }
+
+    public function testGenerateMultipleTimes(): void
+    {
+        $schema = $this->getSchema();
+        $generator = new JsonSchema();
+
+        $first = (string) $generator->generate($schema);
+        (new JsonSchema(new Config()))->generate($schema);
+
+        $this->assertJsonStringEqualsJsonString($first, (string) $generator->generate($schema));
     }
 
     public function testGenerateOpenAIMode(): void

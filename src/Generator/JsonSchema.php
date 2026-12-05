@@ -118,17 +118,39 @@ class JsonSchema implements GeneratorInterface
         $result = [];
         $this->inlineStack = [];
 
+        // must happen before we generate any type, since also the root type can be a discriminated union
+        if ($this->discriminatedValueAsEnum) {
+            foreach ($definitions->getAllTypes() as $type) {
+                if ($type instanceof StructDefinitionType) {
+                    $this->setDiscriminatorType($type, $definitions);
+                }
+            }
+        }
+
         if ($root !== null && $definitions->hasType($root)) {
             $this->inlineStack[$root] = true;
             $object = $this->generateType($definitions->getType($root), $definitions);
             unset($this->inlineStack[$root]);
-            $definitions->removeType($root);
         } else {
             $object = [];
+            $root = null;
         }
 
         if ($this->inlineDefinitions === false && !$definitions->isEmpty()) {
-            $result[$this->definitionKey] = $this->generateDefinitions($definitions);
+            $types = $this->generateDefinitions($definitions);
+
+            if ($root !== null) {
+                // the root type is only needed at the definitions in case it is referenced
+                [$ns, $name] = TypeUtil::split($root);
+                $others = array_diff_key($types, [$name => true]);
+                if (!$this->containsReference([$object, $others], $this->refBase . $name)) {
+                    unset($types[$name]);
+                }
+            }
+
+            if (!empty($types)) {
+                $result[$this->definitionKey] = $types;
+            }
         }
 
         return array_merge($result, $object);
@@ -153,16 +175,6 @@ class JsonSchema implements GeneratorInterface
         $types  = $definitions->getAllTypes();
 
         ksort($types);
-
-        if ($this->discriminatedValueAsEnum) {
-            foreach ($types as $type) {
-                if (!$type instanceof StructDefinitionType) {
-                    continue;
-                }
-
-                $this->setDiscriminatorType($type, $definitions);
-            }
-        }
 
         foreach ($types as $ref => $type) {
             [$ns, $name] = TypeUtil::split($ref);
@@ -262,8 +274,8 @@ class JsonSchema implements GeneratorInterface
                 }
             }
 
-            $sourceDiscriminatorType = $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_TYPE);
-            $sourceDiscriminatorValue = $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_VALUE);
+            $sourceDiscriminatorType = !$this->discriminatedValueAsEnum ? null : $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_TYPE);
+            $sourceDiscriminatorValue = !$this->discriminatedValueAsEnum ? null : $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_VALUE);
 
             // the discriminator property can also be inherited from the parent
             if (!empty($sourceDiscriminatorType) && !empty($sourceDiscriminatorValue) && isset($parentProperties[$sourceDiscriminatorType]['type'])) {
@@ -498,6 +510,21 @@ class JsonSchema implements GeneratorInterface
             unset($this->inlineStack[$target]);
             $this->resolveParentProperties = $resolveParentProperties;
         }
+    }
+
+    private function containsReference(mixed $data, string $ref): bool
+    {
+        if (is_array($data) || $data instanceof \stdClass) {
+            foreach ((array) $data as $value) {
+                if ($this->containsReference($value, $ref)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return $data === $ref;
     }
 
     private function setDiscriminatorType(StructDefinitionType $type, DefinitionsInterface $definitions): void
