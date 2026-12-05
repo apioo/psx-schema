@@ -78,7 +78,11 @@ jobs:
       - name: Download Jackson
         if: matrix.language == 'java'
         run: |
-          curl -fsSL -o /tmp/jackson-annotations.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.17.1/jackson-annotations-2.17.1.jar
+          # Maven Central rate limits shared runners (HTTP 429) so we try the Google mirror first
+          path=com/fasterxml/jackson/core/jackson-annotations/2.17.1/jackson-annotations-2.17.1.jar
+          download() { curl -fsSL --retry 5 -o /tmp/jackson-annotations.jar "$1/$path"; }
+          download https://maven-central.storage-download.googleapis.com/maven2 || download https://repo1.maven.org/maven2
+          echo "fccad82e13172c0e4384db71577219c9b8631c0820f4b18daaa57016fb661c76  /tmp/jackson-annotations.jar" | sha256sum --check
           echo "JAVA_CLASSPATH=/tmp/jackson-annotations.jar" >> "$GITHUB_ENV"
       - name: Install Pydantic
         if: matrix.language == 'python'
