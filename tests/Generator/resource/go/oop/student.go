@@ -1,6 +1,6 @@
 type Student struct {
-    FirstName string `json:"firstName"`
-    Parent *HumanType `json:"parent"`
-    MatricleNumber string `json:"matricleNumber"`
+    FirstName *string `json:"firstName,omitempty"`
+    Parent *HumanType `json:"parent,omitempty"`
+    MatricleNumber *string `json:"matricleNumber,omitempty"`
 }
 
