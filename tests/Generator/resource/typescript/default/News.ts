@@ -25,6 +25,6 @@ export interface News {
     coffeeTime?: string
     "g-recaptcha-response"?: string
     "media.fields"?: string
-    payload?: unknown
+    payload?: any
 }
 

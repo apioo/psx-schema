@@ -84,7 +84,7 @@ class TypeScript extends GeneratorAbstract
 
     protected function getAny(): string
     {
-        return 'unknown';
+        return 'any';
     }
 
     protected function getNamespaced(string $namespace, string $name): string
