@@ -1,73 +1,73 @@
 use serde::{Serialize, Deserialize};
-use meta::Meta;
-use author::Author;
+use crate::meta::Meta;
+use crate::author::Author;
 
 // An general news entry
 #[derive(Serialize, Deserialize)]
 pub struct News {
     #[serde(rename = "config")]
-    config: Option<Meta>,
+    pub config: Option<Meta>,
 
     #[serde(rename = "inlineConfig")]
-    inline_config: Option<std::collections::HashMap<String, String>>,
+    pub inline_config: Option<std::collections::HashMap<String, String>>,
 
     #[serde(rename = "mapTags")]
-    map_tags: Option<std::collections::HashMap<String, String>>,
+    pub map_tags: Option<std::collections::HashMap<String, String>>,
 
     #[serde(rename = "mapReceiver")]
-    map_receiver: Option<std::collections::HashMap<String, Author>>,
+    pub map_receiver: Option<std::collections::HashMap<String, Author>>,
 
     #[serde(rename = "tags")]
-    tags: Option<Vec<String>>,
+    pub tags: Option<Vec<String>>,
 
     #[serde(rename = "receiver")]
-    receiver: Option<Vec<Author>>,
+    pub receiver: Option<Vec<Author>>,
 
     #[serde(rename = "data")]
-    data: Option<Vec<Vec<f64>>>,
+    pub data: Option<Vec<Vec<f64>>>,
 
     #[serde(rename = "read")]
-    read: Option<bool>,
+    pub read: Option<bool>,
 
     #[serde(rename = "author")]
-    author: Author,
+    pub author: Author,
 
     #[serde(rename = "meta")]
-    meta: Option<Meta>,
+    pub meta: Option<Meta>,
 
     #[serde(rename = "sendDate")]
-    send_date: Option<chrono::NaiveDate>,
+    pub send_date: Option<chrono::NaiveDate>,
 
     #[serde(rename = "readDate")]
-    read_date: Option<chrono::NaiveDateTime>,
+    pub read_date: Option<chrono::NaiveDateTime>,
 
     #[deprecated()]
     #[serde(rename = "price")]
-    price: Option<f64>,
+    pub price: Option<f64>,
 
     #[serde(rename = "rating")]
-    rating: Option<u64>,
+    pub rating: Option<i64>,
 
     #[serde(rename = "content")]
-    content: String,
+    pub content: String,
 
     #[serde(rename = "question")]
-    question: Option<String>,
+    pub question: Option<String>,
 
     #[serde(rename = "version")]
-    version: Option<String>,
+    pub version: Option<String>,
 
     #[serde(rename = "coffeeTime")]
-    coffee_time: Option<chrono::NaiveTime>,
+    pub coffee_time: Option<chrono::NaiveTime>,
 
     #[serde(rename = "g-recaptcha-response")]
-    captcha: Option<String>,
+    pub captcha: Option<String>,
 
     #[serde(rename = "media.fields")]
-    media_fields: Option<String>,
+    pub media_fields: Option<String>,
 
     #[serde(rename = "payload")]
-    payload: Option<serde_json::Value>,
+    pub payload: Option<serde_json::Value>,
 
 }
 

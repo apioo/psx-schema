@@ -1,26 +1,26 @@
 use serde::{Serialize, Deserialize};
-use scalar_property_type::ScalarPropertyType;
+use crate::scalar_property_type::ScalarPropertyType;
 
 // Represents a string value
 #[derive(Serialize, Deserialize)]
 pub struct StringPropertyType {
     #[serde(rename = "deprecated")]
-    deprecated: Option<bool>,
+    pub deprecated: Option<bool>,
 
     #[serde(rename = "description")]
-    description: Option<String>,
+    pub description: Option<String>,
 
     #[serde(rename = "nullable")]
-    nullable: Option<bool>,
+    pub nullable: Option<bool>,
 
     #[serde(rename = "type")]
-    _type: Option<String>,
+    pub _type: Option<String>,
 
     #[serde(rename = "default")]
-    default: Option<String>,
+    pub default: Option<String>,
 
     #[serde(rename = "format")]
-    format: Option<String>,
+    pub format: Option<String>,
 
 }
 

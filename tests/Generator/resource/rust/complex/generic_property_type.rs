@@ -1,23 +1,23 @@
 use serde::{Serialize, Deserialize};
-use property_type::PropertyType;
+use crate::property_type::PropertyType;
 
 // Represents a generic value which can be replaced with a concrete type
 #[derive(Serialize, Deserialize)]
 pub struct GenericPropertyType {
     #[serde(rename = "deprecated")]
-    deprecated: Option<bool>,
+    pub deprecated: Option<bool>,
 
     #[serde(rename = "description")]
-    description: Option<String>,
+    pub description: Option<String>,
 
     #[serde(rename = "nullable")]
-    nullable: Option<bool>,
+    pub nullable: Option<bool>,
 
     #[serde(rename = "type")]
-    _type: Option<String>,
+    pub _type: Option<String>,
 
     #[serde(rename = "name")]
-    name: Option<String>,
+    pub name: Option<String>,
 
 }
 

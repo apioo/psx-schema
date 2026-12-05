@@ -1,17 +1,17 @@
 use serde::{Serialize, Deserialize};
-use student::Student;
-use human_type::HumanType;
+use crate::student::Student;
+use crate::human_type::HumanType;
 
 #[derive(Serialize, Deserialize)]
 pub struct MyMap {
     #[serde(rename = "matricleNumber")]
-    matricle_number: Option<String>,
+    pub matricle_number: Option<String>,
 
     #[serde(rename = "firstName")]
-    first_name: Option<String>,
+    pub first_name: Option<String>,
 
     #[serde(rename = "parent")]
-    parent: Option<HumanType>,
+    pub parent: Option<HumanType>,
 
 }
 

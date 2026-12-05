@@ -1,17 +1,17 @@
 use serde::{Serialize, Deserialize};
-use definition_type::DefinitionType;
+use crate::definition_type::DefinitionType;
 
 // TypeSchema specification
 #[derive(Serialize, Deserialize)]
 pub struct TypeSchema {
     #[serde(rename = "definitions")]
-    definitions: Option<std::collections::HashMap<String, DefinitionType>>,
+    pub definitions: Option<std::collections::HashMap<String, DefinitionType>>,
 
     #[serde(rename = "import")]
-    import: Option<std::collections::HashMap<String, String>>,
+    pub import: Option<std::collections::HashMap<String, String>>,
 
     #[serde(rename = "root")]
-    root: Option<String>,
+    pub root: Option<String>,
 
 }
 

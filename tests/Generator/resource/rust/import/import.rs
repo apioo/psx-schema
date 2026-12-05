@@ -1,14 +1,14 @@
 use serde::{Serialize, Deserialize};
-use student_map::StudentMap;
-use student::Student;
+use crate::student_map::StudentMap;
+use crate::student::Student;
 
 #[derive(Serialize, Deserialize)]
 pub struct Import {
     #[serde(rename = "students")]
-    students: Option<StudentMap>,
+    pub students: Option<StudentMap>,
 
     #[serde(rename = "student")]
-    student: Option<Student>,
+    pub student: Option<Student>,
 
 }
 

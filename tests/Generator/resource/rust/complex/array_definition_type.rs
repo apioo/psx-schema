@@ -1,21 +1,21 @@
 use serde::{Serialize, Deserialize};
-use collection_definition_type::CollectionDefinitionType;
-use property_type::PropertyType;
+use crate::collection_definition_type::CollectionDefinitionType;
+use crate::property_type::PropertyType;
 
 // Represents an array which contains a dynamic list of values of the same type
 #[derive(Serialize, Deserialize)]
 pub struct ArrayDefinitionType {
     #[serde(rename = "schema")]
-    schema: Option<PropertyType>,
+    pub schema: Option<PropertyType>,
 
     #[serde(rename = "type")]
-    _type: Option<String>,
+    pub _type: Option<String>,
 
     #[serde(rename = "deprecated")]
-    deprecated: Option<bool>,
+    pub deprecated: Option<bool>,
 
     #[serde(rename = "description")]
-    description: Option<String>,
+    pub description: Option<String>,
 
 }
 

@@ -1,13 +1,12 @@
 use serde::{Serialize, Deserialize};
-use human_type::HumanType;
 
 #[derive(Serialize, Deserialize)]
 pub struct HumanType {
     #[serde(rename = "firstName")]
-    first_name: Option<String>,
+    pub first_name: Option<String>,
 
     #[serde(rename = "parent")]
-    parent: Option<HumanType>,
+    pub parent: Option<Box<HumanType>>,
 
 }
 
