@@ -237,6 +237,12 @@ class JsonSchema implements GeneratorInterface
             $parentRequired = [];
             if ($this->resolveParentProperties && $parent instanceof ReferencePropertyType) {
                 $resolvedParent = $definitions->getType($parent->getTarget());
+                if ($resolvedParent instanceof StructDefinitionType && !empty($resolvedParent->getDiscriminator())) {
+                    // we need the properties of the base type and not the discriminated union of all sub types
+                    $resolvedParent = clone $resolvedParent;
+                    $resolvedParent->setDiscriminator(null);
+                }
+
                 $parentType = $this->generateType($resolvedParent, $definitions, $template);
 
                 if (isset($parentType['properties'])) {
@@ -248,12 +254,19 @@ class JsonSchema implements GeneratorInterface
                 }
             }
 
+            $sourceDiscriminatorType = $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_TYPE);
+            $sourceDiscriminatorValue = $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_VALUE);
+
+            // the discriminator property can also be inherited from the parent
+            if (!empty($sourceDiscriminatorType) && !empty($sourceDiscriminatorValue) && isset($parentProperties[$sourceDiscriminatorType]['type'])) {
+                $parentProperties[$sourceDiscriminatorType]['type'] = 'string';
+                $parentProperties[$sourceDiscriminatorType]['enum'] = [$sourceDiscriminatorValue];
+                unset($parentProperties[$sourceDiscriminatorType]['default']);
+            }
+
             $properties = [];
             $required = [];
             if (isset($data['properties'])) {
-                $sourceDiscriminatorType = $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_TYPE);
-                $sourceDiscriminatorValue = $type->getAttribute(self::ATTRIBUTE_DISCRIMINATOR_VALUE);
-
                 foreach ($data['properties'] as $key => $property) {
                     if ($this->normalizePropertyNames) {
                         $key = self::normalizePropertyName($key);

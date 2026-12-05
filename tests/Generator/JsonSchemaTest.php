@@ -20,8 +20,11 @@
 
 namespace PSX\Schema\Tests\Generator;
 
+use PSX\Schema\Definitions;
 use PSX\Schema\Generator\Config;
 use PSX\Schema\Generator\JsonSchema;
+use PSX\Schema\Type\Factory\DefinitionTypeFactory;
+use PSX\Schema\Type\Factory\PropertyTypeFactory;
 
 /**
  * JsonSchemaTest
@@ -122,5 +125,37 @@ class JsonSchemaTest extends GeneratorTestCase
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode_generic.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
+    }
+
+    public function testGenerateResolveParentPropertiesOfDiscriminatedBase(): void
+    {
+        $config = new Config();
+        $config->put('resolve_parent_properties', true);
+        $config->put('discriminated_value_as_enum', true);
+
+        $base = DefinitionTypeFactory::getStruct();
+        $base->setBase(true);
+        $base->setDiscriminator('element');
+        $base->setMapping(['Input' => 'input']);
+        $base->addProperty('element', PropertyTypeFactory::getString());
+        $base->addProperty('name', PropertyTypeFactory::getString());
+
+        $input = DefinitionTypeFactory::getStruct();
+        $input->setParent(PropertyTypeFactory::getReference('Element'));
+        $input->addProperty('type', PropertyTypeFactory::getString());
+
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('element', PropertyTypeFactory::getReference('Element'));
+
+        $definitions = new Definitions();
+        $definitions->addType('Element', $base);
+        $definitions->addType('Input', $input);
+        $definitions->addType('Root', $root);
+
+        $actual = (new JsonSchema($config))->toArray($definitions, 'Root');
+
+        $this->assertEquals(['element', 'name', 'type'], array_keys($actual['definitions']['Input']['properties']));
+        $this->assertEquals(['input'], $actual['definitions']['Input']['properties']['element']['enum']);
+        $this->assertArrayHasKey('oneOf', $actual['definitions']['Element']);
     }
 }
