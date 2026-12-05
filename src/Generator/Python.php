@@ -49,14 +49,10 @@ class Python extends CodeGeneratorAbstract
 {
     use DiscriminatorTrait;
 
-    private bool $hasDeferredImports = false;
-
     public function generate(SchemaInterface $schema): Code\Chunks|string
     {
-        $this->hasDeferredImports = false;
-
         $chunks = parent::generate($schema);
-        if ($this->hasDeferredImports && $chunks instanceof Code\Chunks) {
+        if ($chunks instanceof Code\Chunks && $this->hasDeferredImports($chunks)) {
             $chunks->append('__init__', $this->writeInit($chunks));
         }
 
@@ -256,8 +252,6 @@ class Python extends CodeGeneratorAbstract
         $imports = array_values(array_diff(array_unique($imports), $deferred));
 
         if (!empty($deferred)) {
-            $this->hasDeferredImports = true;
-
             $imports[] = '';
             $imports[] = 'if TYPE_CHECKING:';
             foreach ($deferred as $import) {
@@ -266,6 +260,17 @@ class Python extends CodeGeneratorAbstract
         }
 
         return $imports;
+    }
+
+    private function hasDeferredImports(Code\Chunks $chunks): bool
+    {
+        foreach ($chunks->getChunks() as $chunk) {
+            if (is_string($chunk) && str_contains($chunk, 'if TYPE_CHECKING:')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function writeInit(Code\Chunks $chunks): string
