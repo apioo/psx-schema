@@ -15,11 +15,8 @@ use PSX\Schema\Attribute\Discriminator;
 #[DerivedType(StructDefinitionType::class, 'struct')]
 abstract class DefinitionType implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
-    #[Description('')]
     protected ?bool $deprecated = null;
-    #[Description('')]
     protected ?string $description = null;
-    #[Description('')]
     protected ?string $type = null;
     public function setDeprecated(?bool $deprecated): void
     {

@@ -14,9 +14,7 @@ use PSX\Schema\Attribute\Discriminator;
 #[DerivedType(MapPropertyType::class, 'map')]
 abstract class CollectionPropertyType extends PropertyType implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
-    #[Description('')]
     protected ?PropertyType $schema = null;
-    #[Description('')]
     protected ?string $type = null;
     public function setSchema(?PropertyType $schema): void
     {

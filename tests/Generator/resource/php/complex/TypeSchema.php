@@ -12,7 +12,6 @@ class TypeSchema implements \JsonSerializable, \PSX\Record\RecordableInterface
     /**
      * @var \PSX\Record\Record<DefinitionType>|null
      */
-    #[Description('')]
     protected ?\PSX\Record\Record $definitions = null;
     /**
      * @var \PSX\Record\Record<string>|null
