@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field, GetCoreSchemaHandler, Tag
+from __future__ import annotations
+from pydantic import BaseModel, ConfigDict, Field, GetCoreSchemaHandler, Tag
 from pydantic_core import CoreSchema, core_schema
-from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal
+from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal, TYPE_CHECKING
 import datetime
 from .meta import Meta
 from .author import Author
@@ -8,6 +9,7 @@ from .author import Author
 
 # An general news entry
 class News(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
     config: Optional[Meta] = Field(default=None, alias="config")
     inline_config: Optional[Dict[str, str]] = Field(default=None, alias="inlineConfig")
     map_tags: Optional[Dict[str, str]] = Field(default=None, alias="mapTags")
