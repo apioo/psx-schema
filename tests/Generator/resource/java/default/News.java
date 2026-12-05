@@ -37,7 +37,7 @@ public class News {
     private java.time.LocalDate sendDate;
 
     @JsonProperty("readDate")
-    private java.time.LocalDateTime readDate;
+    private java.time.OffsetDateTime readDate;
 
     @JsonProperty("price")
     private Double price;
@@ -156,11 +156,11 @@ public class News {
         return this.sendDate;
     }
 
-    public void setReadDate(java.time.LocalDateTime readDate) {
+    public void setReadDate(java.time.OffsetDateTime readDate) {
         this.readDate = readDate;
     }
 
-    public java.time.LocalDateTime getReadDate() {
+    public java.time.OffsetDateTime getReadDate() {
         return this.readDate;
     }
 

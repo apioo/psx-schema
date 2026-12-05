@@ -25,9 +25,6 @@ public abstract class PropertyType {
     @JsonProperty("nullable")
     private Boolean nullable;
 
-    @JsonProperty("type")
-    private String type;
-
 
     public void setDeprecated(Boolean deprecated) {
         this.deprecated = deprecated;
@@ -51,14 +48,6 @@ public abstract class PropertyType {
 
     public Boolean getNullable() {
         return this.nullable;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getType() {
-        return this.type;
     }
 }
 

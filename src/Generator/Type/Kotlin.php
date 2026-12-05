@@ -57,7 +57,7 @@ class Kotlin extends GeneratorAbstract
     {
         return match ($format) {
             Format::DATE => 'java.time.LocalDate',
-            Format::DATETIME => 'java.time.LocalDateTime',
+            Format::DATETIME => 'java.time.OffsetDateTime',
             Format::TIME => 'java.time.LocalTime',
         };
     }
@@ -69,7 +69,7 @@ class Kotlin extends GeneratorAbstract
 
     protected function getNumber(): string
     {
-        return 'Float';
+        return 'Double';
     }
 
     protected function getBoolean(): string

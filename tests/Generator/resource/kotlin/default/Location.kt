@@ -6,10 +6,10 @@ import com.fasterxml.jackson.annotation.*
  */
 open class Location (
     @JsonProperty("lat")
-    var lat: Float? = null,
+    var lat: Double? = null,
 
     @JsonProperty("long")
-    var long: Float? = null,
+    var long: Double? = null,
 
 )
 

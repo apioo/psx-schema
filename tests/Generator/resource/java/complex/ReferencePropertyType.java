@@ -12,9 +12,6 @@ public class ReferencePropertyType extends PropertyType {
     @JsonProperty("template")
     private java.util.Map<String, String> template;
 
-    @JsonProperty("type")
-    private String type = "reference";
-
 
     public void setTarget(String target) {
         this.target = target;
@@ -30,14 +27,6 @@ public class ReferencePropertyType extends PropertyType {
 
     public java.util.Map<String, String> getTemplate() {
         return this.template;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getType() {
-        return this.type;
     }
 }
 

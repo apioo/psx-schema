@@ -16,9 +16,6 @@ public abstract class DefinitionType {
     @JsonProperty("description")
     private String description;
 
-    @JsonProperty("type")
-    private String type;
-
 
     public void setDeprecated(Boolean deprecated) {
         this.deprecated = deprecated;
@@ -34,14 +31,6 @@ public abstract class DefinitionType {
 
     public String getDescription() {
         return this.description;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getType() {
-        return this.type;
     }
 }
 
