@@ -1,12 +1,68 @@
 {
-  "description": "An general news entry",
-  "type": "object",
-  "properties": {
-    "config": {
+  "$defs": {
+    "Author": {
+      "description": "An simple author element with some description",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "email": {
+          "description": "We will send no spam to this address",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locations": {
+          "description": "Array of locations",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Location"
+          }
+        },
+        "origin": {
+          "$ref": "#/$defs/Location"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "Location": {
+      "description": "Location of the person",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number"
+        },
+        "long": {
+          "type": "number"
+        }
+      }
+    },
+    "Meta": {
       "type": "object",
       "additionalProperties": {
         "type": "string"
       }
+    }
+  },
+  "description": "An general news entry",
+  "type": "object",
+  "properties": {
+    "config": {
+      "$ref": "#/$defs/Meta"
     },
     "inlineConfig": {
       "type": "object",
@@ -23,61 +79,7 @@
     "mapReceiver": {
       "type": "object",
       "additionalProperties": {
-        "description": "An simple author element with some description",
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "email": {
-            "description": "We will send no spam to this address",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": null
-              }
-            ]
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "locations": {
-            "description": "Array of locations",
-            "type": "array",
-            "items": {
-              "description": "Location of the person",
-              "type": "object",
-              "properties": {
-                "lat": {
-                  "type": "number"
-                },
-                "long": {
-                  "type": "number"
-                }
-              }
-            }
-          },
-          "origin": {
-            "description": "Location of the person",
-            "type": "object",
-            "properties": {
-              "lat": {
-                "type": "number"
-              },
-              "long": {
-                "type": "number"
-              }
-            }
-          }
-        },
-        "required": [
-          "title"
-        ]
+        "$ref": "#/$defs/Author"
       }
     },
     "tags": {
@@ -89,61 +91,7 @@
     "receiver": {
       "type": "array",
       "items": {
-        "description": "An simple author element with some description",
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "email": {
-            "description": "We will send no spam to this address",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": null
-              }
-            ]
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "locations": {
-            "description": "Array of locations",
-            "type": "array",
-            "items": {
-              "description": "Location of the person",
-              "type": "object",
-              "properties": {
-                "lat": {
-                  "type": "number"
-                },
-                "long": {
-                  "type": "number"
-                }
-              }
-            }
-          },
-          "origin": {
-            "description": "Location of the person",
-            "type": "object",
-            "properties": {
-              "lat": {
-                "type": "number"
-              },
-              "long": {
-                "type": "number"
-              }
-            }
-          }
-        },
-        "required": [
-          "title"
-        ]
+        "$ref": "#/$defs/Author"
       }
     },
     "data": {
@@ -159,67 +107,10 @@
       "type": "boolean"
     },
     "author": {
-      "description": "An simple author element with some description",
-      "type": "object",
-      "properties": {
-        "title": {
-          "type": "string"
-        },
-        "email": {
-          "description": "We will send no spam to this address",
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": null
-            }
-          ]
-        },
-        "categories": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "locations": {
-          "description": "Array of locations",
-          "type": "array",
-          "items": {
-            "description": "Location of the person",
-            "type": "object",
-            "properties": {
-              "lat": {
-                "type": "number"
-              },
-              "long": {
-                "type": "number"
-              }
-            }
-          }
-        },
-        "origin": {
-          "description": "Location of the person",
-          "type": "object",
-          "properties": {
-            "lat": {
-              "type": "number"
-            },
-            "long": {
-              "type": "number"
-            }
-          }
-        }
-      },
-      "required": [
-        "title"
-      ]
+      "$ref": "#/$defs/Author"
     },
     "meta": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
+      "$ref": "#/$defs/Meta"
     },
     "sendDate": {
       "type": "string"

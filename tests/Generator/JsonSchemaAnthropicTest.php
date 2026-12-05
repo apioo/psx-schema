@@ -20,6 +20,7 @@
 
 namespace PSX\Schema\Tests\Generator;
 
+use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Generator\Config;
 use PSX\Schema\Generator\JsonSchema;
 use PSX\Schema\Generator\JsonSchemaAnthropic;
@@ -37,7 +38,7 @@ class JsonSchemaAnthropicTest extends GeneratorTestCase
     {
         $generator = new JsonSchemaAnthropic();
 
-        $actual = $generator->generate($this->getSchema());
+        $actual = $generator->generate($this->withoutMaps($this->getSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema-anthropic/jsonschema.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
@@ -47,9 +48,16 @@ class JsonSchemaAnthropicTest extends GeneratorTestCase
     {
         $generator = new JsonSchemaAnthropic();
 
-        $actual = (string) $generator->generate($this->getComplexSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getComplexSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema-anthropic/jsonschema_complex.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
+    }
+
+    public function testGenerateMap(): void
+    {
+        $this->expectException(GeneratorException::class);
+
+        (new JsonSchemaAnthropic())->generate($this->getSchema());
     }
 }

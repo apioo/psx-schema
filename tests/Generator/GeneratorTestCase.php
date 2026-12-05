@@ -22,7 +22,13 @@ namespace PSX\Schema\Tests\Generator;
 
 use PSX\Schema\Generator\Code\Chunks;
 use PSX\Schema\Generator\FileAwareInterface;
+use PSX\Schema\Definitions;
 use PSX\Schema\GeneratorInterface;
+use PSX\Schema\Schema;
+use PSX\Schema\Type\MapTypeInterface;
+use PSX\Schema\Type\ReferencePropertyType;
+use PSX\Schema\Type\StructDefinitionType;
+use PSX\Schema\TypeUtil;
 use PSX\Schema\SchemaInterface;
 use PSX\Schema\Tests\SchemaTestCase;
 use SebastianBergmann\Diff\Chunk;
@@ -39,6 +45,37 @@ abstract class GeneratorTestCase extends SchemaTestCase
     protected function getComplexSchema(): SchemaInterface
     {
         return $this->schemaManager->getSchema(__DIR__ . '/resource/source_typeschema.json');
+    }
+
+    /**
+     * Returns a copy of the schema without any maps, since those can not be described by a strict JSON Schema
+     */
+    protected function withoutMaps(SchemaInterface $schema): SchemaInterface
+    {
+        $definitions = new Definitions();
+        $maps = [];
+
+        foreach ($schema->getDefinitions()->getAllTypes() as $name => $type) {
+            if ($type instanceof MapTypeInterface) {
+                $maps[TypeUtil::split($name)[1]] = true;
+            } else {
+                $definitions->addType($name, clone $type);
+            }
+        }
+
+        foreach ($definitions->getAllTypes() as $type) {
+            if (!$type instanceof StructDefinitionType) {
+                continue;
+            }
+
+            foreach ($type->getProperties() ?? [] as $name => $property) {
+                if ($property instanceof MapTypeInterface || ($property instanceof ReferencePropertyType && isset($maps[TypeUtil::split($property->getTarget())[1]]))) {
+                    $type->removeProperty($name);
+                }
+            }
+        }
+
+        return new Schema($definitions, $schema->getRoot());
     }
 
     protected function getOOPSchema(): SchemaInterface

@@ -56,8 +56,8 @@ class JsonSchemaGemini extends JsonSchema
     public static function getConfig(?Config $parentConfig = null): Config
     {
         $config = new Config();
-        $config->put('inline_definitions', true);
-        $config->put('defs_keyword', false);
+        $config->put('inline_definitions', false);
+        $config->put('defs_keyword', true);
         $config->put('all_properties_required', false);
         $config->put('additional_properties_false', false);
         $config->put('any_of_discriminated_union', true);

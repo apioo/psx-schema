@@ -20,6 +20,7 @@
 
 namespace PSX\Schema\Tests\Generator;
 
+use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Generator\Config;
 use PSX\Schema\Generator\JsonSchema;
 use PSX\Schema\Generator\JsonSchemaOpenAI;
@@ -37,7 +38,7 @@ class JsonSchemaOpenAITest extends GeneratorTestCase
     {
         $generator = new JsonSchemaOpenAI();
 
-        $actual = $generator->generate($this->getSchema());
+        $actual = $generator->generate($this->withoutMaps($this->getSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema-openai/jsonschema.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
@@ -47,9 +48,16 @@ class JsonSchemaOpenAITest extends GeneratorTestCase
     {
         $generator = new JsonSchemaOpenAI();
 
-        $actual = (string) $generator->generate($this->getComplexSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getComplexSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema-openai/jsonschema_complex.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
+    }
+
+    public function testGenerateMap(): void
+    {
+        $this->expectException(GeneratorException::class);
+
+        (new JsonSchemaOpenAI())->generate($this->getSchema());
     }
 }

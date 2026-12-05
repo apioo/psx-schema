@@ -21,8 +21,11 @@
 namespace PSX\Schema\Tests\Generator;
 
 use PSX\Schema\Definitions;
+use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Generator\Config;
 use PSX\Schema\Generator\JsonSchema;
+use PSX\Schema\Generator\JsonSchemaOpenAI;
+use PSX\Schema\Schema;
 use PSX\Schema\Type\Factory\DefinitionTypeFactory;
 use PSX\Schema\Type\Factory\PropertyTypeFactory;
 
@@ -88,6 +91,122 @@ class JsonSchemaTest extends GeneratorTestCase
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
     }
 
+    public function testGenerateResolveRefsUnion(): void
+    {
+        $config = new Config();
+        $config->put('inline_definitions', true);
+
+        $generator = new JsonSchema($config);
+
+        $schema = new Schema($this->getUnionSchema()->getDefinitions(), 'Common_FormContainer');
+
+        $actual = (string) $generator->generate($schema);
+
+        $this->assertStringNotContainsString('$ref', $actual);
+        $this->assertStringContainsString('"oneOf"', $actual);
+        $this->assertStringContainsString('"options"', $actual);
+    }
+
+    public function testGenerateResolveRefsRecursive(): void
+    {
+        $config = new Config();
+        $config->put('inline_definitions', true);
+
+        $generator = new JsonSchema($config);
+
+        $this->expectException(GeneratorException::class);
+
+        $generator->generate($this->getComplexSchema());
+    }
+
+    public function testGenerateRecursiveRoot(): void
+    {
+        $definitions = new Definitions();
+        $struct = DefinitionTypeFactory::getStruct();
+        $struct->addProperty('child', PropertyTypeFactory::getReference('Node'));
+        $definitions->addType('Node', $struct);
+
+        $actual = json_decode((string) (new JsonSchema())->generate(new Schema($definitions, 'Node')));
+
+        $this->assertSame('#/definitions/Node', $actual->properties->child->{'$ref'});
+        $this->assertObjectHasProperty('Node', $actual->definitions);
+    }
+
+    public function testGenerateRootUnion(): void
+    {
+        $schema = new Schema($this->getUnionSchema()->getDefinitions(), 'Common_FormElement');
+
+        $actual = json_decode((string) (new JsonSchemaOpenAI())->generate($schema));
+
+        $this->assertCount(4, $actual->anyOf);
+        $this->assertSame(['http://fusio-project.org/ns/2015/form/input'], $actual->{'$defs'}->Common_FormElementInput->properties->type->enum);
+    }
+
+    public function testGenerateMultipleTimes(): void
+    {
+        $schema = $this->getSchema();
+        $generator = new JsonSchema();
+
+        $first = (string) $generator->generate($schema);
+        (new JsonSchema(new Config()))->generate($schema);
+
+        $this->assertJsonStringEqualsJsonString($first, (string) $generator->generate($schema));
+    }
+
+    public function testGenerateNullableTypes(): void
+    {
+        $array = PropertyTypeFactory::getArray(PropertyTypeFactory::getString());
+        $array->setNullable(true);
+        $reference = PropertyTypeFactory::getReference('B');
+        $reference->setNullable(true);
+
+        $struct = DefinitionTypeFactory::getStruct();
+        $struct->addProperty('list', $array);
+        $struct->addProperty('object', $reference);
+
+        $definitions = new Definitions();
+        $definitions->addType('A', $struct);
+        $definitions->addType('B', DefinitionTypeFactory::getStruct());
+
+        $actual = json_decode((string) (new JsonSchemaOpenAI())->generate(new Schema($definitions, 'A')));
+
+        $this->assertSame(['array', 'null'], $actual->properties->list->type);
+        $this->assertSame('#/$defs/B', $actual->properties->object->anyOf[0]->{'$ref'});
+        $this->assertSame('null', $actual->properties->object->anyOf[1]->type);
+    }
+
+    public function testGeneratePropertyNameCollision(): void
+    {
+        $struct = DefinitionTypeFactory::getStruct();
+        $struct->addProperty('a b', PropertyTypeFactory::getString());
+        $struct->addProperty('a.b', PropertyTypeFactory::getString());
+
+        $definitions = new Definitions();
+        $definitions->addType('A', $struct);
+
+        $this->expectException(GeneratorException::class);
+
+        (new JsonSchemaOpenAI())->generate(new Schema($definitions, 'A'));
+    }
+
+    public function testGenerateRecursiveGeneric(): void
+    {
+        $node = DefinitionTypeFactory::getStruct();
+        $node->addProperty('next', PropertyTypeFactory::getReference('Node'));
+        $node->addProperty('value', PropertyTypeFactory::getGeneric('P'));
+
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('node', PropertyTypeFactory::getReference('Node'));
+
+        $definitions = new Definitions();
+        $definitions->addType('Node', $node);
+        $definitions->addType('Root', $root);
+
+        $this->expectException(GeneratorException::class);
+
+        (new JsonSchema())->generate(new Schema($definitions, 'Root'));
+    }
+
     public function testGenerateOpenAIMode(): void
     {
         $config = new Config();
@@ -95,7 +214,7 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $generator = new JsonSchema($config);
 
-        $actual = (string) $generator->generate($this->getSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
@@ -108,7 +227,7 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $generator = new JsonSchema($config);
 
-        $actual = (string) $generator->generate($this->getComplexSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getComplexSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode_complex.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
@@ -121,7 +240,7 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $generator = new JsonSchema($config);
 
-        $actual = (string) $generator->generate($this->getGenericSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getGenericSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode_generic.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
