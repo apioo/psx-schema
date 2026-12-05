@@ -248,8 +248,10 @@ Things to keep in mind when using the AI flavors:
 * Normalizing replaces every character other than `A-Z`, `a-z`, `0-9`, `_` and `-` with `_`
   and limits names to 64 characters. A property like `e-mail address` becomes
   `e-mail_address`, so the answer of the model uses the normalized name.
-* With `additionalProperties: false` (OpenAI and Anthropic) a map is generated as an object
-  without any properties, since free-form keys can not be described.
+* Maps can not be described with `additionalProperties: false`, so the OpenAI and Anthropic
+  flavors throw a `GeneratorException` for them. Either model the data as an array of key value
+  objects, or set the `additional_properties_false` option to `false`. The latter keeps the maps
+  but the schema is then not usable in the strict mode of those providers.
 * If your API does not accept references, set the `inline_definitions` option. Recursive types
   can not be inlined, in this case the generator throws a `GeneratorException`.
 * The supported JSON Schema subset of each provider changes over time, please check the

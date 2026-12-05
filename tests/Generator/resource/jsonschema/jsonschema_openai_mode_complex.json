@@ -379,12 +379,6 @@
                 "target": {
                     "description": "The target type, this must be a key which is available at the definitions map",
                     "type": "string"
-                },
-                "template": {
-                    "description": "A map where the key is the name of the generic and the value must point to a key under the definitions keyword. This can be used in case the target points to a type which contains generics, then it is possible to replace those generics with a concrete type",
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": false
                 }
             },
             "required": [
@@ -392,8 +386,7 @@
                 "description",
                 "nullable",
                 "type",
-                "target",
-                "template"
+                "target"
             ],
             "additionalProperties": false
         },
@@ -480,20 +473,8 @@
                     "description": "Optional the property name of a discriminator property. This should be only used in case this is also a base structure",
                     "type": "string"
                 },
-                "mapping": {
-                    "description": "In case a discriminator is configured it is required to configure a mapping. The mapping is a map where the key is the type name (a key from the definitions map) and the value the actual discriminator type value",
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": false
-                },
                 "parent": {
                     "$ref": "#/$defs/ReferencePropertyType"
-                },
-                "properties": {
-                    "description": "Contains a map of available properties for this struct",
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": false
                 }
             },
             "required": [
@@ -502,9 +483,7 @@
                 "type",
                 "base",
                 "discriminator",
-                "mapping",
-                "parent",
-                "properties"
+                "parent"
             ],
             "additionalProperties": false
         }
@@ -512,26 +491,12 @@
     "description": "TypeSchema specification",
     "type": "object",
     "properties": {
-        "definitions": {
-            "description": "",
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-        },
-        "import": {
-            "description": "Allows to import other TypeSchema documents. It contains a map where the key is the namespace and the value points to a remote document. The value is a URL and a code generator should support at least the following schemes: file, http, https",
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-        },
         "root": {
             "description": "Specifies the root type of your specification, this must be a key which is available at the definitions map",
             "type": "string"
         }
     },
     "required": [
-        "definitions",
-        "import",
         "root"
     ],
     "additionalProperties": false

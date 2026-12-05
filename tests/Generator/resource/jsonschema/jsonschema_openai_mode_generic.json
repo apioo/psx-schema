@@ -23,12 +23,6 @@
         "async": {
           "description": "Whether to execute the action asynchronously, if true the action directly returns a 202 response and the action is executed later on in the background, useful for expensive operations",
           "type": "boolean"
-        },
-        "config": {
-          "$ref": "#/$defs/ActionConfig"
-        },
-        "metadata": {
-          "$ref": "#/$defs/Metadata"
         }
       },
       "required": [
@@ -36,21 +30,8 @@
         "status",
         "name",
         "class",
-        "async",
-        "config",
-        "metadata"
+        "async"
       ],
-      "additionalProperties": false
-    },
-    "ActionConfig": {
-      "description": "The action configuration which contains arbitrary key-value entries",
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "Metadata": {
-      "type": "object",
-      "properties": {},
       "additionalProperties": false
     }
   },

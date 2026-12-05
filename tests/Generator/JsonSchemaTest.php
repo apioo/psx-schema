@@ -214,7 +214,7 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $generator = new JsonSchema($config);
 
-        $actual = (string) $generator->generate($this->getSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
@@ -227,7 +227,7 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $generator = new JsonSchema($config);
 
-        $actual = (string) $generator->generate($this->getComplexSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getComplexSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode_complex.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
@@ -240,7 +240,7 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $generator = new JsonSchema($config);
 
-        $actual = (string) $generator->generate($this->getGenericSchema());
+        $actual = (string) $generator->generate($this->withoutMaps($this->getGenericSchema()));
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_openai_mode_generic.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);

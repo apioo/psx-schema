@@ -349,13 +349,13 @@ class JsonSchema implements GeneratorInterface
                 return $data;
             }
         } elseif ($type instanceof MapTypeInterface) {
+            if ($this->additionalPropertiesFalse) {
+                throw new GeneratorException('Maps can not be described in case "additional_properties_false" is enabled, either disable this option, note that the schema is then not usable in a strict mode, or use an array of key value objects instead');
+            }
+
             $data['type'] = 'object';
 
-            if ($this->additionalPropertiesFalse) {
-                $data['properties'] = (object) [];
-                $data['additionalProperties'] = false;
-                unset($data['schema']);
-            } elseif (isset($data['schema']) && $data['schema'] instanceof TypeInterface) {
+            if (isset($data['schema']) && $data['schema'] instanceof TypeInterface) {
                 $data['additionalProperties'] = $this->generateType($data['schema'], $definitions, $template);
                 unset($data['schema']);
             }

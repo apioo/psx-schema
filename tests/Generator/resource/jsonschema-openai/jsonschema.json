@@ -56,34 +56,11 @@
         "long"
       ],
       "additionalProperties": false
-    },
-    "Meta": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
     }
   },
   "description": "An general news entry",
   "type": "object",
   "properties": {
-    "config": {
-      "$ref": "#/$defs/Meta"
-    },
-    "inlineConfig": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "mapTags": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "mapReceiver": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
     "tags": {
       "type": "array",
       "items": {
@@ -110,9 +87,6 @@
     },
     "author": {
       "$ref": "#/$defs/Author"
-    },
-    "meta": {
-      "$ref": "#/$defs/Meta"
     },
     "sendDate": {
       "type": "string"
@@ -150,16 +124,11 @@
     }
   },
   "required": [
-    "config",
-    "inlineConfig",
-    "mapTags",
-    "mapReceiver",
     "tags",
     "receiver",
     "data",
     "read",
     "author",
-    "meta",
     "sendDate",
     "readDate",
     "price",
