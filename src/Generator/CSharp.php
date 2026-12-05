@@ -83,8 +83,6 @@ class CSharp extends CodeGeneratorAbstract
             }
         }
 
-        $originDiscriminator = $origin->getDiscriminator();
-
         $code.= "\n";
         $code.= '{' . "\n";
 
@@ -97,8 +95,7 @@ class CSharp extends CodeGeneratorAbstract
                 $override = 'new ';
             }
 
-            $isDiscriminatorProperty = $property->getName()->getRaw() === $originDiscriminator;
-            if ($isDiscriminatorProperty) {
+            if ($this->isDiscriminator($property->getName()->getRaw(), $origin)) {
                 continue;
             }
 
@@ -122,7 +119,9 @@ class CSharp extends CodeGeneratorAbstract
                 $code.= $this->indent . '[System.Obsolete("Deprecated")]' . "\n";
             }
 
-            $code.= $this->indent . 'public ' . $override . $property->getType() . $nullable . ' ' . $propertyName . ' { get; set; }' . $default . "\n";
+            $required = $property->isNullable() === false && $defaultValue === null ? 'required ' : '';
+
+            $code.= $this->indent . 'public ' . $override . $required . $property->getType() . $nullable . ' ' . $propertyName . ' { get; set; }' . $default . "\n";
             $code.= "\n";
         }
 
@@ -142,7 +141,7 @@ class CSharp extends CodeGeneratorAbstract
 
     protected function writeArray(Code\Name $name, string $type, ArrayDefinitionType $origin): string
     {
-        $code = 'public class ' . $name->getClass() . ' : List<string, ' . $type . '>' . "\n";
+        $code = 'public class ' . $name->getClass() . ' : List<' . $type . '>' . "\n";
         $code.= '{' . "\n";
         $code.= '}' . "\n";
 
@@ -152,6 +151,9 @@ class CSharp extends CodeGeneratorAbstract
     protected function writeHeader(DefinitionTypeAbstract $origin, Code\Name $className): string
     {
         $code = '';
+
+        $code.= '#nullable enable' . "\n";
+        $code.= "\n";
 
         $imports = $this->getImports($origin);
         if (!empty($imports)) {
@@ -185,6 +187,28 @@ class CSharp extends CodeGeneratorAbstract
         }
 
         return $imports;
+    }
+
+    /**
+     * Checks whether the property is used as discriminator by this type or a parent type, in this case the property is
+     * handled by the serializer and must not be declared
+     *
+     * @throws TypeNotFoundException
+     */
+    private function isDiscriminator(string $propertyName, StructDefinitionType $type): bool
+    {
+        if ($type->getDiscriminator() === $propertyName) {
+            return true;
+        }
+
+        $target = $type->getParent()?->getTarget();
+        if (empty($target)) {
+            return false;
+        }
+
+        $parent = $this->definitions->getType($target);
+
+        return $parent instanceof StructDefinitionType && $this->isDiscriminator($propertyName, $parent);
     }
 
     /**

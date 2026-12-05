@@ -8,9 +8,6 @@ public class GenericPropertyType extends PropertyType {
     @JsonProperty("name")
     private String name;
 
-    @JsonProperty("type")
-    private String type = "generic";
-
 
     public void setName(String name) {
         this.name = name;
@@ -18,14 +15,6 @@ public class GenericPropertyType extends PropertyType {
 
     public String getName() {
         return this.name;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getType() {
-        return this.type;
     }
 }
 

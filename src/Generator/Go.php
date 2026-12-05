@@ -28,6 +28,7 @@ use PSX\Schema\Type\ArrayDefinitionType;
 use PSX\Schema\Type\DefinitionTypeAbstract;
 use PSX\Schema\Type\MapDefinitionType;
 use PSX\Schema\Type\ReferencePropertyType;
+use PSX\Schema\Type\ScalarPropertyType;
 use PSX\Schema\Type\StructDefinitionType;
 use PSX\Schema\TypeUtil;
 
@@ -80,12 +81,18 @@ class Go extends CodeGeneratorAbstract
 
         foreach ($properties as $property) {
             /** @var Code\Property $property */
+            $origin = $property->getOrigin();
+            $optional = $property->isNullable() !== false;
+
+            // use a pointer for optional values so that we can distinguish between a missing and a zero value
             $ref = '';
-            if ($property->getOrigin() instanceof ReferencePropertyType) {
+            if ($origin instanceof ReferencePropertyType || ($optional && $origin instanceof ScalarPropertyType)) {
                 $ref = '*';
             }
 
-            $code.= $this->indent . $property->getName()->getProperty() . ' ' . $ref . $property->getType() . ' `json:"' . $property->getName()->getRaw() . '"`' . "\n";
+            $omitEmpty = $optional ? ',omitempty' : '';
+
+            $code.= $this->indent . $property->getName()->getProperty() . ' ' . $ref . $property->getType() . ' `json:"' . $property->getName()->getRaw() . $omitEmpty . '"`' . "\n";
         }
 
         $code.= '}' . "\n";

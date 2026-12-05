@@ -1,13 +1,13 @@
 
 // A struct represents a class/structure with a fix set of defined properties
 type StructDefinitionType struct {
-    Deprecated bool `json:"deprecated"`
-    Description string `json:"description"`
-    Type string `json:"type"`
-    Base bool `json:"base"`
-    Discriminator string `json:"discriminator"`
-    Mapping map[string]string `json:"mapping"`
-    Parent *ReferencePropertyType `json:"parent"`
-    Properties map[string]PropertyType `json:"properties"`
+    Deprecated *bool `json:"deprecated,omitempty"`
+    Description *string `json:"description,omitempty"`
+    Type *string `json:"type,omitempty"`
+    Base *bool `json:"base,omitempty"`
+    Discriminator *string `json:"discriminator,omitempty"`
+    Mapping map[string]string `json:"mapping,omitempty"`
+    Parent *ReferencePropertyType `json:"parent,omitempty"`
+    Properties map[string]PropertyType `json:"properties,omitempty"`
 }
 

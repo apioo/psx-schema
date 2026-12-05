@@ -293,7 +293,7 @@ class Php extends CodeGeneratorAbstract
         $result = [];
 
         $description = $type->getDescription();
-        if ($description !== null) {
+        if (!empty($description)) {
             $result[] = $this->newAttribute('Description', [$this->newScalar($description)], $uses);
         }
 
@@ -331,7 +331,7 @@ class Php extends CodeGeneratorAbstract
             $result[] = $this->newAttribute('Key', [$this->newScalar($key)], $uses);
         }
 
-        if ($type->getDescription() !== null) {
+        if (!empty($type->getDescription())) {
             $result[] = $this->newAttribute('Description', [$this->newScalar($type->getDescription())], $uses);
         }
 

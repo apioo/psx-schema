@@ -30,7 +30,7 @@ open class News (
     var receiver: ArrayList<Author>? = null,
 
     @JsonProperty("data")
-    var data: ArrayList<ArrayList<Float>>? = null,
+    var data: ArrayList<ArrayList<Double>>? = null,
 
     @JsonProperty("read")
     var read: Boolean? = null,
@@ -42,11 +42,11 @@ open class News (
     var sendDate: java.time.LocalDate? = null,
 
     @JsonProperty("readDate")
-    var readDate: java.time.LocalDateTime? = null,
+    var readDate: java.time.OffsetDateTime? = null,
 
     @JsonProperty("price")
     @Deprecated(message = "Deprecated", level = DeprecationLevel.WARNING)
-    var price: Float? = null,
+    var price: Double? = null,
 
     @JsonProperty("rating")
     var rating: Int? = null,

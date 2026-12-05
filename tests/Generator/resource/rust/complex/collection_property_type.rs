@@ -1,25 +1,25 @@
 use serde::{Serialize, Deserialize};
-use array_property_type::ArrayPropertyType;
-use map_property_type::MapPropertyType;
-use property_type::PropertyType;
+use crate::array_property_type::ArrayPropertyType;
+use crate::map_property_type::MapPropertyType;
+use crate::property_type::PropertyType;
 
 // Base collection property type
 #[derive(Serialize, Deserialize)]
 pub struct CollectionPropertyType {
     #[serde(rename = "deprecated")]
-    deprecated: Option<bool>,
+    pub deprecated: Option<bool>,
 
     #[serde(rename = "description")]
-    description: Option<String>,
+    pub description: Option<String>,
 
     #[serde(rename = "nullable")]
-    nullable: Option<bool>,
+    pub nullable: Option<bool>,
 
     #[serde(rename = "type")]
-    _type: Option<String>,
+    pub _type: Option<String>,
 
     #[serde(rename = "schema")]
-    schema: Option<PropertyType>,
+    pub schema: Option<PropertyType>,
 
 }
 

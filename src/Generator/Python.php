@@ -21,6 +21,7 @@
 namespace PSX\Schema\Generator;
 
 use PSX\Schema\DefinitionsInterface;
+use PSX\Schema\SchemaInterface;
 use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Format;
 use PSX\Schema\Generator\Normalizer\NormalizerInterface;
@@ -47,6 +48,16 @@ use PSX\Schema\TypeUtil;
 class Python extends CodeGeneratorAbstract
 {
     use DiscriminatorTrait;
+
+    public function generate(SchemaInterface $schema): Code\Chunks|string
+    {
+        $chunks = parent::generate($schema);
+        if ($chunks instanceof Code\Chunks && $this->hasDeferredImports($chunks)) {
+            $chunks->append('__init__', $this->writeInit($chunks));
+        }
+
+        return $chunks;
+    }
 
     public function getFileName(string $file): string
     {
@@ -85,12 +96,15 @@ class Python extends CodeGeneratorAbstract
         }
 
         if (!empty($generics)) {
-            foreach ($generics as $type) {
-                $parts[] = 'Generic[' . $type . ']';
-            }
+            $parts[] = 'Generic[' . implode(', ', $generics) . ']';
         }
 
         $code.= '(' . implode(', ', $parts) . '):' . "\n";
+
+        // allows to create an object also by using the property names instead of the alias
+        if (empty($extends)) {
+            $code.= $this->indent . 'model_config = ConfigDict(populate_by_name=True)' . "\n";
+        }
 
         [$parentMapping, $parentDiscriminator] = $this->getDiscriminatorByParent($origin);
         if (isset($parentMapping[$name->getRaw()])) {
@@ -100,6 +114,7 @@ class Python extends CodeGeneratorAbstract
         }
 
         $originDiscriminator = $origin->getDiscriminator();
+        $hasBody = empty($extends) || isset($parentMapping[$name->getRaw()]);
 
         foreach ($properties as $property) {
             /** @var Code\Property $property */
@@ -137,10 +152,11 @@ class Python extends CodeGeneratorAbstract
                 $default = 'default=None, ';
             }
 
+            $hasBody = true;
             $code.= $this->indent . $property->getName()->getProperty() . ': ' . $type . ' = Field(' . $default . 'alias="' . $property->getName()->getRaw() . '"' . $deprecated . ')' . "\n";
         }
 
-        if (count($properties) === 0) {
+        if (!$hasBody) {
             $code.= $this->indent . 'pass' . "\n";
         }
 
@@ -165,7 +181,7 @@ class Python extends CodeGeneratorAbstract
         $code = 'class ' . $name->getClass() . '(UserList[' . $type . ']):' . "\n";
         $code.= '    @classmethod' . "\n";
         $code.= '    def __get_pydantic_core_schema__(cls, source_type: Any, handler: GetCoreSchemaHandler) -> CoreSchema:' . "\n";
-        $code.= '        return core_schema.list_schema(handler.generate_schema(str), handler.generate_schema(' . $type . '))' . "\n";
+        $code.= '        return core_schema.list_schema(handler.generate_schema(' . $type . '))' . "\n";
         $code.= "\n";
 
         return $code;
@@ -195,9 +211,10 @@ class Python extends CodeGeneratorAbstract
     {
         $imports = [];
 
-        $imports[] = 'from pydantic import BaseModel, Field, GetCoreSchemaHandler, Tag';
+        $imports[] = 'from __future__ import annotations';
+        $imports[] = 'from pydantic import BaseModel, ConfigDict, Field, GetCoreSchemaHandler, Tag';
         $imports[] = 'from pydantic_core import CoreSchema, core_schema';
-        $imports[] = 'from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal';
+        $imports[] = 'from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal, TYPE_CHECKING';
 
         if ($origin instanceof MapDefinitionType) {
             $imports[] = 'from collections import UserDict';
@@ -230,7 +247,49 @@ class Python extends CodeGeneratorAbstract
             }
         }
 
-        return array_unique(array_merge($imports, $this->buildDiscriminatorImports($origin, $className)));
+        // sub types of a discriminated union can import this class so we must not import them at runtime
+        $deferred = array_unique($this->buildDiscriminatorImports($origin, $className));
+        $imports = array_values(array_diff(array_unique($imports), $deferred));
+
+        if (!empty($deferred)) {
+            $imports[] = '';
+            $imports[] = 'if TYPE_CHECKING:';
+            foreach ($deferred as $import) {
+                $imports[] = $this->indent . $import;
+            }
+        }
+
+        return $imports;
+    }
+
+    private function hasDeferredImports(Code\Chunks $chunks): bool
+    {
+        foreach ($chunks->getChunks() as $chunk) {
+            if (is_string($chunk) && str_contains($chunk, 'if TYPE_CHECKING:')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function writeInit(Code\Chunks $chunks): string
+    {
+        $code = 'from pydantic import BaseModel' . "\n";
+        foreach ($chunks->getChunks() as $identifier => $chunk) {
+            if (is_string($chunk) && preg_match('/^class (\w+)/m', $chunk, $matches)) {
+                $code.= 'from .' . $identifier . ' import ' . $matches[1] . "\n";
+            }
+        }
+
+        $code.= "\n";
+        $code.= '# resolve all types which could not be imported at the module because of circular imports' . "\n";
+        $code.= '_types = {name: value for name, value in list(globals().items()) if isinstance(value, type)}' . "\n";
+        $code.= 'for _type in _types.values():' . "\n";
+        $code.= $this->indent . 'if _type is not BaseModel and issubclass(_type, BaseModel):' . "\n";
+        $code.= $this->indent . $this->indent . '_type.model_rebuild(_types_namespace=_types)' . "\n";
+
+        return $code;
     }
 
     private function buildDiscriminatorUnion(Code\Property $property): array

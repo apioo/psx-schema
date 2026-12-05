@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Text.Json.Serialization;
 
 /// <summary>
@@ -6,7 +8,7 @@ using System.Text.Json.Serialization;
 public class Author
 {
     [JsonPropertyName("title")]
-    public string Title { get; set; }
+    public required string Title { get; set; }
 
     [JsonPropertyName("email")]
     public string? Email { get; set; }

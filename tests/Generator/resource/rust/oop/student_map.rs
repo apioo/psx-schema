@@ -1,18 +1,18 @@
 use serde::{Serialize, Deserialize};
-use map::Map;
-use human_type::HumanType;
-use student::Student;
+use crate::map::Map;
+use crate::human_type::HumanType;
+use crate::student::Student;
 
 #[derive(Serialize, Deserialize)]
 pub struct StudentMap {
     #[serde(rename = "totalResults")]
-    total_results: Option<u64>,
+    pub total_results: Option<i64>,
 
     #[serde(rename = "parent")]
-    parent: Option<HumanType>,
+    pub parent: Option<HumanType>,
 
     #[serde(rename = "entries")]
-    entries: Option<Vec<Student>>,
+    pub entries: Option<Vec<Student>>,
 
 }
 

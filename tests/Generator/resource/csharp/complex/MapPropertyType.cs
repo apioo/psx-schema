@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Text.Json.Serialization;
 
 namespace TypeAPI.Model;
@@ -7,8 +9,5 @@ namespace TypeAPI.Model;
 /// </summary>
 public class MapPropertyType : CollectionPropertyType
 {
-    [JsonPropertyName("type")]
-    public new string? Type { get; set; } = "map";
-
 }
 

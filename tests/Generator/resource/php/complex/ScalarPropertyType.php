@@ -16,7 +16,6 @@ use PSX\Schema\Attribute\Discriminator;
 #[DerivedType(StringPropertyType::class, 'string')]
 abstract class ScalarPropertyType extends PropertyType implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
-    #[Description('')]
     protected ?string $type = null;
     public function setType(?string $type): void
     {

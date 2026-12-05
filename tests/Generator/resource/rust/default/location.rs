@@ -4,10 +4,10 @@ use serde::{Serialize, Deserialize};
 #[derive(Serialize, Deserialize)]
 pub struct Location {
     #[serde(rename = "lat")]
-    lat: Option<f64>,
+    pub lat: Option<f64>,
 
     #[serde(rename = "long")]
-    long: Option<f64>,
+    pub long: Option<f64>,
 
 }
 

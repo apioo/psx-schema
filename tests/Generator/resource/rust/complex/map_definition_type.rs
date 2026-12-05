@@ -1,21 +1,21 @@
 use serde::{Serialize, Deserialize};
-use collection_definition_type::CollectionDefinitionType;
-use property_type::PropertyType;
+use crate::collection_definition_type::CollectionDefinitionType;
+use crate::property_type::PropertyType;
 
 // Represents a map which contains a dynamic set of key value entries of the same type
 #[derive(Serialize, Deserialize)]
 pub struct MapDefinitionType {
     #[serde(rename = "deprecated")]
-    deprecated: Option<bool>,
+    pub deprecated: Option<bool>,
 
     #[serde(rename = "description")]
-    description: Option<String>,
+    pub description: Option<String>,
 
     #[serde(rename = "type")]
-    _type: Option<String>,
+    pub _type: Option<String>,
 
     #[serde(rename = "schema")]
-    schema: Option<PropertyType>,
+    pub schema: Option<PropertyType>,
 
 }
 

@@ -44,7 +44,7 @@ class Rust extends GeneratorAbstract
 
     public function getGenericDefinition(array $types): string
     {
-        return '';
+        return '<' . implode(', ', $types) . '>';
     }
 
     protected function getString(): string
@@ -63,7 +63,7 @@ class Rust extends GeneratorAbstract
 
     protected function getInteger(): string
     {
-        return 'u64';
+        return 'i64';
     }
 
     protected function getNumber(): string

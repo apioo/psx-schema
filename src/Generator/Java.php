@@ -20,6 +20,7 @@
 
 namespace PSX\Schema\Generator;
 
+use PSX\Schema\Exception\TypeNotFoundException;
 use PSX\Schema\Generator\Normalizer\NormalizerInterface;
 use PSX\Schema\Generator\Type\GeneratorInterface;
 use PSX\Schema\Type\ArrayDefinitionType;
@@ -88,6 +89,8 @@ class Java extends CodeGeneratorAbstract
         }
 
         $code.= ' {' . "\n";
+
+        $properties = array_filter($properties, fn(Code\Property $property) => !$this->isDiscriminator($property->getName()->getRaw(), $origin));
 
         foreach ($properties as $property) {
             /** @var Code\Property $property */
@@ -166,6 +169,28 @@ class Java extends CodeGeneratorAbstract
         }
 
         return $code;
+    }
+
+    /**
+     * Checks whether the property is used as discriminator by this type or a parent type, in this case the property is
+     * handled by the serializer and must not be declared
+     *
+     * @throws TypeNotFoundException
+     */
+    private function isDiscriminator(string $propertyName, StructDefinitionType $type): bool
+    {
+        if ($type->getDiscriminator() === $propertyName) {
+            return true;
+        }
+
+        $target = $type->getParent()?->getTarget();
+        if (empty($target)) {
+            return false;
+        }
+
+        $parent = $this->definitions->getType($target);
+
+        return $parent instanceof StructDefinitionType && $this->isDiscriminator($propertyName, $parent);
     }
 
     private function getImports(DefinitionTypeAbstract $origin): array

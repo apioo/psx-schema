@@ -24,9 +24,6 @@ public class StructDefinitionType extends DefinitionType {
     @JsonProperty("properties")
     private java.util.Map<String, PropertyType> properties;
 
-    @JsonProperty("type")
-    private String type = "struct";
-
 
     public void setBase(Boolean base) {
         this.base = base;
@@ -66,14 +63,6 @@ public class StructDefinitionType extends DefinitionType {
 
     public java.util.Map<String, PropertyType> getProperties() {
         return this.properties;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getType() {
-        return this.type;
     }
 }
 

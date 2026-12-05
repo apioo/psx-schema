@@ -1,6 +1,6 @@
 type StudentMap struct {
-    TotalResults int `json:"totalResults"`
-    Parent *HumanType `json:"parent"`
-    Entries []Student `json:"entries"`
+    TotalResults *int `json:"totalResults,omitempty"`
+    Parent *HumanType `json:"parent,omitempty"`
+    Entries []Student `json:"entries,omitempty"`
 }
 

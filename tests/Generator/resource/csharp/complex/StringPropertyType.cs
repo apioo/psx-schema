@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Text.Json.Serialization;
 
 namespace TypeAPI.Model;
@@ -12,9 +14,6 @@ public class StringPropertyType : ScalarPropertyType
 
     [JsonPropertyName("format")]
     public string? Format { get; set; }
-
-    [JsonPropertyName("type")]
-    public new string? Type { get; set; } = "string";
 
 }
 

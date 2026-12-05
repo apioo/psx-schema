@@ -12,9 +12,6 @@ public class StringPropertyType extends ScalarPropertyType {
     @JsonProperty("format")
     private String format;
 
-    @JsonProperty("type")
-    private String type = "string";
-
 
     public void setDefault(String _default) {
         this._default = _default;
@@ -30,14 +27,6 @@ public class StringPropertyType extends ScalarPropertyType {
 
     public String getFormat() {
         return this.format;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getType() {
-        return this.type;
     }
 }
 

@@ -1,23 +1,23 @@
 use serde::{Serialize, Deserialize};
-use location::Location;
+use crate::location::Location;
 
 // An simple author element with some description
 #[derive(Serialize, Deserialize)]
 pub struct Author {
     #[serde(rename = "title")]
-    title: String,
+    pub title: String,
 
     #[serde(rename = "email")]
-    email: Option<String>,
+    pub email: Option<String>,
 
     #[serde(rename = "categories")]
-    categories: Option<Vec<String>>,
+    pub categories: Option<Vec<String>>,
 
     #[serde(rename = "locations")]
-    locations: Option<Vec<Location>>,
+    pub locations: Option<Vec<Location>>,
 
     #[serde(rename = "origin")]
-    origin: Option<Location>,
+    pub origin: Option<Location>,
 
 }
 

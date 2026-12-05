@@ -1,15 +1,15 @@
 use serde::{Serialize, Deserialize};
 
 #[derive(Serialize, Deserialize)]
-pub struct Map {
+pub struct Map<P, T> {
     #[serde(rename = "totalResults")]
-    total_results: Option<u64>,
+    pub total_results: Option<i64>,
 
     #[serde(rename = "parent")]
-    parent: Option<P>,
+    pub parent: Option<P>,
 
     #[serde(rename = "entries")]
-    entries: Option<Vec<T>>,
+    pub entries: Option<Vec<T>>,
 
 }
 
