@@ -229,7 +229,7 @@ to a typed object with the [object mapper](#object-mapper).
 
 | Behavior                                | Default            | OpenAI             | Anthropic          | Gemini               |
 |-----------------------------------------|--------------------|--------------------|--------------------|----------------------|
-| References                              | `definitions`      | `$defs`            | `$defs`            | inlined              |
+| References                              | `definitions`      | `$defs`            | `$defs`            | `$defs`              |
 | Required properties                     | non-nullable       | all                | non-nullable       | non-nullable         |
 | `additionalProperties: false`           | no                 | yes                | yes                | no                   |
 | Nullable scalar properties              | `nullable` keyword | `type` array       | `type` array       | `anyOf`              |
@@ -250,8 +250,8 @@ Things to keep in mind when using the AI flavors:
   `e-mail_address`, so the answer of the model uses the normalized name.
 * With `additionalProperties: false` (OpenAI and Anthropic) a map is generated as an object
   without any properties, since free-form keys can not be described.
-* The Gemini flavor inlines all references, so it is not suited for recursive types.
-  Discriminated unions currently still produce `$ref` entries without matching definitions.
+* If your API does not accept references, set the `inline_definitions` option. Recursive types
+  can not be inlined, in this case the generator throws a `GeneratorException`.
 * The supported JSON Schema subset of each provider changes over time, please check the
   current documentation of your provider.
 

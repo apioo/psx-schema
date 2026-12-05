@@ -69,6 +69,8 @@ class JsonSchema implements GeneratorInterface
     private bool $anyValueAsString;
     private bool $normalizePropertyNames;
 
+    private array $inlineStack = [];
+
     public function __construct(?Config $config = null)
     {
         $openAIMode = (bool) ($config?->get('openai_mode') ?? false);
@@ -114,9 +116,12 @@ class JsonSchema implements GeneratorInterface
     public function toArray(DefinitionsInterface $definitions, ?string $root): array
     {
         $result = [];
+        $this->inlineStack = [];
 
         if ($root !== null && $definitions->hasType($root)) {
+            $this->inlineStack[$root] = true;
             $object = $this->generateType($definitions->getType($root), $definitions);
+            unset($this->inlineStack[$root]);
             $definitions->removeType($root);
         } else {
             $object = [];
@@ -219,7 +224,10 @@ class JsonSchema implements GeneratorInterface
             }
 
             if (!empty($discriminator) && !empty($mapping)) {
-                if ($this->anyOfDiscriminatedUnion) {
+                if ($this->inlineDefinitions) {
+                    // there are no definitions which we could reference, so we need to inline all sub types
+                    return $this->resolveInlineDiscriminatedUnion($type, $definitions, $template);
+                } elseif ($this->anyOfDiscriminatedUnion) {
                     return $this->resolveAnyOfDiscriminatedUnion($mapping);
                 } else {
                     return $this->resolveDiscriminatedUnion($discriminator, $mapping);
@@ -291,7 +299,7 @@ class JsonSchema implements GeneratorInterface
 
                                 $nullableType['anyOf'] = [
                                     $properties[$key],
-                                    ['type' => null]
+                                    ['type' => 'null']
                                 ];
 
                                 $properties[$key] = $nullableType;
@@ -381,7 +389,7 @@ class JsonSchema implements GeneratorInterface
                         '$ref' => $this->refBase . $name
                     ];
                 } else {
-                    return $this->generateType($targetType, $definitions);
+                    return $this->generateInline($target, $definitions);
                 }
             }
         } elseif ($type instanceof AnyPropertyType) {
@@ -436,6 +444,60 @@ class JsonSchema implements GeneratorInterface
         return [
             'anyOf' => $items,
         ];
+    }
+
+    /**
+     * @throws GeneratorException
+     * @throws TypeNotFoundException
+     */
+    private function resolveInlineDiscriminatedUnion(StructDefinitionType $type, DefinitionsInterface $definitions, ?array $template): array
+    {
+        if ($this->discriminatedValueAsEnum) {
+            $this->setDiscriminatorType($type, $definitions);
+        }
+
+        $items = [];
+        foreach (array_keys($type->getMapping() ?? []) as $mappingTypeName) {
+            $items[] = $this->generateInline($mappingTypeName, $definitions, $template);
+        }
+
+        return [
+            $this->anyOfDiscriminatedUnion ? 'anyOf' : 'oneOf' => $items,
+        ];
+    }
+
+    /**
+     * Inlines the provided type, a recursive type can not be inlined since this would result in an endless schema
+     *
+     * @throws GeneratorException
+     * @throws TypeNotFoundException
+     */
+    private function generateInline(string $target, DefinitionsInterface $definitions, ?array $template = null): mixed
+    {
+        if (isset($this->inlineStack[$target])) {
+            throw new GeneratorException('Could not inline recursive type ' . $target);
+        }
+
+        $type = $definitions->getType($target);
+        $resolveParentProperties = $this->resolveParentProperties;
+
+        // a sub type of a discriminated union must not reference its parent since the parent contains all sub types
+        $parent = $type instanceof StructDefinitionType ? $type->getParent() : null;
+        if ($parent instanceof ReferencePropertyType) {
+            $parentType = $definitions->getType($parent->getTarget());
+            if ($parentType instanceof StructDefinitionType && !empty($parentType->getDiscriminator())) {
+                $this->resolveParentProperties = true;
+            }
+        }
+
+        $this->inlineStack[$target] = true;
+
+        try {
+            return $this->generateType($type, $definitions, $template);
+        } finally {
+            unset($this->inlineStack[$target]);
+            $this->resolveParentProperties = $resolveParentProperties;
+        }
     }
 
     private function setDiscriminatorType(StructDefinitionType $type, DefinitionsInterface $definitions): void

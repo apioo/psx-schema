@@ -21,8 +21,10 @@
 namespace PSX\Schema\Tests\Generator;
 
 use PSX\Schema\Definitions;
+use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Generator\Config;
 use PSX\Schema\Generator\JsonSchema;
+use PSX\Schema\Schema;
 use PSX\Schema\Type\Factory\DefinitionTypeFactory;
 use PSX\Schema\Type\Factory\PropertyTypeFactory;
 
@@ -86,6 +88,34 @@ class JsonSchemaTest extends GeneratorTestCase
         $expect = file_get_contents(__DIR__ . '/resource/jsonschema/jsonschema_resolve_refs.json');
 
         $this->assertJsonStringEqualsJsonString($expect, $actual, $actual);
+    }
+
+    public function testGenerateResolveRefsUnion(): void
+    {
+        $config = new Config();
+        $config->put('inline_definitions', true);
+
+        $generator = new JsonSchema($config);
+
+        $schema = new Schema($this->getUnionSchema()->getDefinitions(), 'Common_FormContainer');
+
+        $actual = (string) $generator->generate($schema);
+
+        $this->assertStringNotContainsString('$ref', $actual);
+        $this->assertStringContainsString('"oneOf"', $actual);
+        $this->assertStringContainsString('"options"', $actual);
+    }
+
+    public function testGenerateResolveRefsRecursive(): void
+    {
+        $config = new Config();
+        $config->put('inline_definitions', true);
+
+        $generator = new JsonSchema($config);
+
+        $this->expectException(GeneratorException::class);
+
+        $generator->generate($this->getComplexSchema());
     }
 
     public function testGenerateOpenAIMode(): void
