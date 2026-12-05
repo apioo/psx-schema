@@ -70,6 +70,7 @@ class JsonSchema implements GeneratorInterface
     private bool $normalizePropertyNames;
 
     private array $inlineStack = [];
+    private array $genericStack = [];
 
     public function __construct(?Config $config = null)
     {
@@ -286,42 +287,30 @@ class JsonSchema implements GeneratorInterface
 
             $properties = [];
             $required = [];
+            $originalNames = $this->normalizePropertyNames ? $this->getParentPropertyNames($type, $definitions) : [];
             if (isset($data['properties'])) {
                 foreach ($data['properties'] as $key => $property) {
                     if ($this->normalizePropertyNames) {
-                        $key = self::normalizePropertyName($key);
+                        $originalName = (string) $key;
+                        $key = self::normalizePropertyName($originalName);
+
+                        if (isset($originalNames[$key]) && $originalNames[$key] !== $originalName) {
+                            throw new GeneratorException('Property names "' . $originalNames[$key] . '" and "' . $originalName . '" are both normalized to "' . $key . '"');
+                        }
+
+                        $originalNames[$key] = $originalName;
                     }
 
                     $properties[$key] = $this->generateType($property, $definitions, $template);
 
-                    if ($property instanceof ScalarPropertyType) {
-                        if (!empty($sourceDiscriminatorType) && $sourceDiscriminatorType === $key && !empty($sourceDiscriminatorValue)) {
-                            $properties[$key]['enum'] = [$sourceDiscriminatorValue];
+                    if ($property instanceof ScalarPropertyType && !empty($sourceDiscriminatorType) && $sourceDiscriminatorType === $key && !empty($sourceDiscriminatorValue)) {
+                        $properties[$key]['enum'] = [$sourceDiscriminatorValue];
 
-                            if (isset($properties[$key]['default'])) {
-                                unset($properties[$key]['default']);
-                            }
-                        } elseif ($property->isNullable() === true) {
-                            if ($this->anyOfNullable) {
-                                $nullableType = [];
-                                if (isset($properties[$key]['description'])) {
-                                    $nullableType['description'] = $properties[$key]['description'];
-                                    unset($properties[$key]['description']);
-                                }
-
-                                $nullableType['anyOf'] = [
-                                    $properties[$key],
-                                    ['type' => 'null']
-                                ];
-
-                                $properties[$key] = $nullableType;
-                            } elseif ($this->typeNullable) {
-                                $propertyType = $properties[$key]['type'] ?? null;
-                                if (is_string($propertyType)) {
-                                    $properties[$key]['type'] = [$propertyType, 'null'];
-                                }
-                            }
+                        if (isset($properties[$key]['default'])) {
+                            unset($properties[$key]['default']);
                         }
+                    } elseif ($property instanceof PropertyTypeAbstract && $property->isNullable() === true) {
+                        $properties[$key] = $this->makeNullable($properties[$key]);
                     }
 
                     if ($property instanceof PropertyTypeAbstract && ($property->isNullable() === false || $this->allPropertiesRequired)) {
@@ -392,7 +381,19 @@ class JsonSchema implements GeneratorInterface
 
             if ($hasGenerics) {
                 // in case the referenced type has generics we resolve
-                return $this->generateType($targetType, $definitions, $type->getTemplate());
+                // generic types are always inlined so we can not resolve recursive types
+                $key = $target . json_encode($type->getTemplate());
+                if (isset($this->genericStack[$key])) {
+                    throw new GeneratorException('Could not resolve recursive generic type ' . $target);
+                }
+
+                $this->genericStack[$key] = true;
+
+                try {
+                    return $this->generateType($targetType, $definitions, $type->getTemplate());
+                } finally {
+                    unset($this->genericStack[$key]);
+                }
             } else {
                 if ($this->inlineDefinitions === false) {
                     [$ns, $name] = TypeUtil::split($target);
@@ -510,6 +511,63 @@ class JsonSchema implements GeneratorInterface
             unset($this->inlineStack[$target]);
             $this->resolveParentProperties = $resolveParentProperties;
         }
+    }
+
+    private function makeNullable(mixed $schema): mixed
+    {
+        if (!$this->anyOfNullable && !$this->typeNullable) {
+            return $schema;
+        }
+
+        $schema = (array) $schema;
+        if ($this->typeNullable && is_string($schema['type'] ?? null)) {
+            $schema['type'] = [$schema['type'], 'null'];
+
+            return $schema;
+        }
+
+        // in case we have no type keyword i.e. a reference we need to use anyOf
+        $result = [];
+        if (isset($schema['description'])) {
+            $result['description'] = $schema['description'];
+            unset($schema['description']);
+        }
+
+        $result['anyOf'] = [
+            $schema,
+            ['type' => 'null']
+        ];
+
+        return $result;
+    }
+
+    /**
+     * Returns the original property names of all parent types indexed by the normalized name
+     *
+     * @throws TypeNotFoundException
+     */
+    private function getParentPropertyNames(StructDefinitionType $type, DefinitionsInterface $definitions): array
+    {
+        $result = [];
+        $visited = [];
+        $parent = $type->getParent();
+
+        while ($parent instanceof ReferencePropertyType && !isset($visited[$parent->getTarget()])) {
+            $visited[$parent->getTarget()] = true;
+
+            $parentType = $definitions->getType($parent->getTarget());
+            if (!$parentType instanceof StructDefinitionType) {
+                break;
+            }
+
+            foreach (array_keys($parentType->getProperties() ?? []) as $name) {
+                $result[self::normalizePropertyName((string) $name)] = (string) $name;
+            }
+
+            $parent = $parentType->getParent();
+        }
+
+        return $result;
     }
 
     private function containsReference(mixed $data, string $ref): bool

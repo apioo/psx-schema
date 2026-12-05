@@ -153,6 +153,60 @@ class JsonSchemaTest extends GeneratorTestCase
         $this->assertJsonStringEqualsJsonString($first, (string) $generator->generate($schema));
     }
 
+    public function testGenerateNullableTypes(): void
+    {
+        $array = PropertyTypeFactory::getArray(PropertyTypeFactory::getString());
+        $array->setNullable(true);
+        $reference = PropertyTypeFactory::getReference('B');
+        $reference->setNullable(true);
+
+        $struct = DefinitionTypeFactory::getStruct();
+        $struct->addProperty('list', $array);
+        $struct->addProperty('object', $reference);
+
+        $definitions = new Definitions();
+        $definitions->addType('A', $struct);
+        $definitions->addType('B', DefinitionTypeFactory::getStruct());
+
+        $actual = json_decode((string) (new JsonSchemaOpenAI())->generate(new Schema($definitions, 'A')));
+
+        $this->assertSame(['array', 'null'], $actual->properties->list->type);
+        $this->assertSame('#/$defs/B', $actual->properties->object->anyOf[0]->{'$ref'});
+        $this->assertSame('null', $actual->properties->object->anyOf[1]->type);
+    }
+
+    public function testGeneratePropertyNameCollision(): void
+    {
+        $struct = DefinitionTypeFactory::getStruct();
+        $struct->addProperty('a b', PropertyTypeFactory::getString());
+        $struct->addProperty('a.b', PropertyTypeFactory::getString());
+
+        $definitions = new Definitions();
+        $definitions->addType('A', $struct);
+
+        $this->expectException(GeneratorException::class);
+
+        (new JsonSchemaOpenAI())->generate(new Schema($definitions, 'A'));
+    }
+
+    public function testGenerateRecursiveGeneric(): void
+    {
+        $node = DefinitionTypeFactory::getStruct();
+        $node->addProperty('next', PropertyTypeFactory::getReference('Node'));
+        $node->addProperty('value', PropertyTypeFactory::getGeneric('P'));
+
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('node', PropertyTypeFactory::getReference('Node'));
+
+        $definitions = new Definitions();
+        $definitions->addType('Node', $node);
+        $definitions->addType('Root', $root);
+
+        $this->expectException(GeneratorException::class);
+
+        (new JsonSchema())->generate(new Schema($definitions, 'Root'));
+    }
+
     public function testGenerateOpenAIMode(): void
     {
         $config = new Config();
