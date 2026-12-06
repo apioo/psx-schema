@@ -277,4 +277,40 @@ class JsonSchemaTest extends GeneratorTestCase
         $this->assertEquals(['input'], $actual['definitions']['Input']['properties']['element']['enum']);
         $this->assertArrayHasKey('oneOf', $actual['definitions']['Element']);
     }
+
+    public function testGenerateNullableMapValueAndArrayItem(): void
+    {
+        $config = new Config();
+        $config->put('type_nullable', true);
+
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('map', PropertyTypeFactory::getMap(PropertyTypeFactory::getString()->setNullable(true)));
+        $root->addProperty('list', PropertyTypeFactory::getArray(PropertyTypeFactory::getString()->setNullable(true)));
+        $root->addProperty('strict_map', PropertyTypeFactory::getMap(PropertyTypeFactory::getString()));
+
+        $definitions = new Definitions();
+        $definitions->addType('Root', $root);
+
+        $actual = (new JsonSchema($config))->toArray($definitions, 'Root');
+
+        $this->assertEquals(['string', 'null'], $actual['properties']['map']['additionalProperties']['type']);
+        $this->assertEquals(['string', 'null'], $actual['properties']['list']['items']['type']);
+        $this->assertEquals('string', $actual['properties']['strict_map']['additionalProperties']['type']);
+    }
+
+    public function testGenerateNullableMapValueAnyOf(): void
+    {
+        $config = new Config();
+        $config->put('any_of_nullable', true);
+
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('map', PropertyTypeFactory::getMap(PropertyTypeFactory::getString()->setNullable(true)));
+
+        $definitions = new Definitions();
+        $definitions->addType('Root', $root);
+
+        $actual = (new JsonSchema($config))->toArray($definitions, 'Root');
+
+        $this->assertEquals([['type' => 'string', 'nullable' => true], ['type' => 'null']], $actual['properties']['map']['additionalProperties']['anyOf']);
+    }
 }

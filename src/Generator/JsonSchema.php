@@ -356,7 +356,7 @@ class JsonSchema implements GeneratorInterface
             $data['type'] = 'object';
 
             if (isset($data['schema']) && $data['schema'] instanceof TypeInterface) {
-                $data['additionalProperties'] = $this->generateType($data['schema'], $definitions, $template);
+                $data['additionalProperties'] = $this->generateValueType($data['schema'], $definitions, $template);
                 unset($data['schema']);
             }
 
@@ -365,7 +365,7 @@ class JsonSchema implements GeneratorInterface
             $data['type'] = 'array';
 
             if (isset($data['schema']) && $data['schema'] instanceof TypeInterface) {
-                $data['items'] = $this->generateType($data['schema'], $definitions, $template);
+                $data['items'] = $this->generateValueType($data['schema'], $definitions, $template);
                 unset($data['schema']);
             }
 
@@ -511,6 +511,25 @@ class JsonSchema implements GeneratorInterface
             unset($this->inlineStack[$target]);
             $this->resolveParentProperties = $resolveParentProperties;
         }
+    }
+
+    /**
+     * Generates the schema of a map value or array item, in contrast to a struct property it can not be omitted so in
+     * case it is nullable we need to describe this explicitly
+     *
+     * @param array<string, string>|null $template
+     * @throws GeneratorException
+     * @throws TypeNotFoundException
+     */
+    private function generateValueType(TypeInterface $type, DefinitionsInterface $definitions, ?array $template): mixed
+    {
+        $schema = $this->generateType($type, $definitions, $template);
+
+        if ($type instanceof PropertyTypeAbstract && $type->isNullable() === true) {
+            return $this->makeNullable($schema);
+        }
+
+        return $schema;
     }
 
     private function makeNullable(mixed $schema): mixed
