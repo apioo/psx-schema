@@ -313,4 +313,94 @@ class JsonSchemaTest extends GeneratorTestCase
 
         $this->assertEquals([['type' => 'string', 'nullable' => true], ['type' => 'null']], $actual['properties']['map']['additionalProperties']['anyOf']);
     }
+
+    public function testGeneratePropertyNullable(): void
+    {
+        $config = new Config();
+        $config->put('type_nullable', true);
+
+        $actual = (new JsonSchema($config))->toArray($this->getNullableDefinitions(), 'Root');
+
+        // a property without an explicit nullable value is only optional
+        $this->assertEquals('integer', $actual['properties']['default']['type']);
+        $this->assertEquals(['integer', 'null'], $actual['properties']['nullable']['type']);
+        $this->assertEquals('integer', $actual['properties']['not_nullable']['type']);
+        $this->assertEquals(['not_nullable'], $actual['required']);
+    }
+
+    public function testGeneratePropertyNullableByDefault(): void
+    {
+        $config = new Config();
+        $config->put('type_nullable', true);
+        $config->put('nullable_by_default', true);
+
+        $actual = (new JsonSchema($config))->toArray($this->getNullableDefinitions(), 'Root');
+
+        // a property without an explicit nullable value accepts null, only nullable false disallows null
+        $this->assertEquals(['integer', 'null'], $actual['properties']['default']['type']);
+        $this->assertEquals(['integer', 'null'], $actual['properties']['nullable']['type']);
+        $this->assertEquals('integer', $actual['properties']['not_nullable']['type']);
+        $this->assertEquals(['not_nullable'], $actual['required']);
+    }
+
+    public function testGeneratePropertyNullableByDefaultAnyOf(): void
+    {
+        $config = new Config();
+        $config->put('any_of_nullable', true);
+        $config->put('nullable_by_default', true);
+
+        $actual = (new JsonSchema($config))->toArray($this->getNullableDefinitions(withReference: true), 'Root');
+
+        $this->assertEquals([['$ref' => '#/definitions/Root'], ['type' => 'null']], $actual['properties']['ref']['anyOf']);
+    }
+
+    public function testGeneratePropertyNullableByDefaultWithoutNullableSyntax(): void
+    {
+        $config = new Config();
+        $config->put('nullable_by_default', true);
+
+        $actual = (new JsonSchema($config))->toArray($this->getNullableDefinitions(), 'Root');
+
+        // without type_nullable or any_of_nullable we have no way to express null so the schema is not changed
+        $this->assertEquals('integer', $actual['properties']['default']['type']);
+    }
+
+    public function testGeneratePropertyNullableAny(): void
+    {
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('value', PropertyTypeFactory::getAny());
+        $root->addProperty('nullable_value', PropertyTypeFactory::getAny()->setNullable(true));
+
+        $definitions = new Definitions();
+        $definitions->addType('Root', $root);
+
+        foreach (['type_nullable', 'any_of_nullable'] as $syntax) {
+            $config = new Config();
+            $config->put($syntax, true);
+            $config->put('nullable_by_default', true);
+
+            $actual = (new JsonSchema($config))->toArray($definitions, 'Root');
+
+            // an any type accepts already null so the empty schema must stay an empty object
+            $this->assertEquals(new \stdClass(), $actual['properties']['value'], $syntax);
+            $this->assertEquals(new \stdClass(), $actual['properties']['nullable_value'], $syntax);
+        }
+    }
+
+    private function getNullableDefinitions(bool $withReference = false): Definitions
+    {
+        $root = DefinitionTypeFactory::getStruct();
+        $root->addProperty('default', PropertyTypeFactory::getInteger());
+        $root->addProperty('nullable', PropertyTypeFactory::getInteger()->setNullable(true));
+        $root->addProperty('not_nullable', PropertyTypeFactory::getInteger()->setNullable(false));
+
+        if ($withReference) {
+            $root->addProperty('ref', PropertyTypeFactory::getReference('Root'));
+        }
+
+        $definitions = new Definitions();
+        $definitions->addType('Root', $root);
+
+        return $definitions;
+    }
 }

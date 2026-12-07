@@ -64,6 +64,7 @@ class JsonSchemaGemini extends JsonSchema
         $config->put('resolve_parent_properties', true);
         $config->put('any_of_nullable', true);
         $config->put('type_nullable', false);
+        $config->put('nullable_by_default', false);
         $config->put('discriminated_value_as_enum', true);
         $config->put('remove_deprecated_property', true);
         $config->put('remove_nullable_property', true);

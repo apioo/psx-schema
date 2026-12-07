@@ -15,20 +15,33 @@
           ]
         },
         "categories": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           }
         },
         "locations": {
           "description": "Array of locations",
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "$ref": "#/$defs/Location"
           }
         },
         "origin": {
-          "$ref": "#/$defs/Location"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -45,10 +58,16 @@
       "type": "object",
       "properties": {
         "lat": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "long": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [
@@ -62,19 +81,28 @@
   "type": "object",
   "properties": {
     "tags": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
         "type": "string"
       }
     },
     "receiver": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
         "$ref": "#/$defs/Author"
       }
     },
     "data": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
         "type": "array",
         "items": {
@@ -83,44 +111,77 @@
       }
     },
     "read": {
-      "type": "boolean"
+      "type": [
+        "boolean",
+        "null"
+      ]
     },
     "author": {
       "$ref": "#/$defs/Author"
     },
     "sendDate": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "readDate": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "price": {
-      "type": "number"
+      "type": [
+        "number",
+        "null"
+      ]
     },
     "rating": {
-      "type": "integer"
+      "type": [
+        "integer",
+        "null"
+      ]
     },
     "content": {
       "description": "Contains the \"main\" content of the news entry",
       "type": "string"
     },
     "question": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "version": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "coffeeTime": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "g-recaptcha-response": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "media_fields": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "payload": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [

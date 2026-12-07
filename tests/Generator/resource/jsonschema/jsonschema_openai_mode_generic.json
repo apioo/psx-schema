@@ -6,23 +6,38 @@
       "properties": {
         "id": {
           "description": "Unique identifier for the object",
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "status": {
           "description": "Status of the object either 1 = active or 0 = deleted",
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "name": {
           "description": "Unique name of the object",
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "class": {
           "description": "Underlying class of this action which handles the action logic",
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "async": {
           "description": "Whether to execute the action asynchronously, if true the action directly returns a 202 response and the action is executed later on in the background, useful for expensive operations",
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "required": [
@@ -39,16 +54,28 @@
   "type": "object",
   "properties": {
     "totalResults": {
-      "type": "integer"
+      "type": [
+        "integer",
+        "null"
+      ]
     },
     "startIndex": {
-      "type": "integer"
+      "type": [
+        "integer",
+        "null"
+      ]
     },
     "itemsPerPage": {
-      "type": "integer"
+      "type": [
+        "integer",
+        "null"
+      ]
     },
     "entry": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
         "$ref": "#/$defs/Action"
       }

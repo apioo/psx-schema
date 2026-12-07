@@ -61,6 +61,7 @@ class JsonSchema implements GeneratorInterface
     private bool $resolveParentProperties;
     private bool $anyOfNullable;
     private bool $typeNullable;
+    private bool $nullableByDefault;
     private bool $discriminatedValueAsEnum;
     private bool $removeDeprecatedProperty;
     private bool $removeNullableProperty;
@@ -87,6 +88,7 @@ class JsonSchema implements GeneratorInterface
         $this->resolveParentProperties = (bool) ($config?->get('resolve_parent_properties') ?? false);
         $this->anyOfNullable = (bool) ($config?->get('any_of_nullable') ?? false);
         $this->typeNullable = (bool) ($config?->get('type_nullable') ?? false);
+        $this->nullableByDefault = (bool) ($config?->get('nullable_by_default') ?? false);
         $this->discriminatedValueAsEnum = (bool) ($config?->get('discriminated_value_as_enum') ?? false);
         $this->removeDeprecatedProperty = (bool) ($config?->get('remove_deprecated_property') ?? false);
         $this->removeNullableProperty = (bool) ($config?->get('remove_nullable_property') ?? false);
@@ -309,7 +311,7 @@ class JsonSchema implements GeneratorInterface
                         if (isset($properties[$key]['default'])) {
                             unset($properties[$key]['default']);
                         }
-                    } elseif ($property instanceof PropertyTypeAbstract && $property->isNullable() === true) {
+                    } elseif ($property instanceof PropertyTypeAbstract && $this->isNullableProperty($property)) {
                         $properties[$key] = $this->makeNullable($properties[$key]);
                     }
 
@@ -532,13 +534,35 @@ class JsonSchema implements GeneratorInterface
         return $schema;
     }
 
+    /**
+     * In TypeSchema a property without an explicit nullable value can be omitted or null, JSON Schema distinguishes
+     * between an optional and a nullable property. By default we describe such a property only as optional, through
+     * the "nullable_by_default" option it accepts also null, this is required i.e. in case all properties are required
+     * or to describe data where unset properties are serialized as null
+     */
+    private function isNullableProperty(PropertyTypeAbstract $property): bool
+    {
+        $nullable = $property->isNullable();
+        if ($nullable === null) {
+            return $this->nullableByDefault;
+        }
+
+        return $nullable;
+    }
+
     private function makeNullable(mixed $schema): mixed
     {
         if (!$this->anyOfNullable && !$this->typeNullable) {
             return $schema;
         }
 
+        $original = $schema;
         $schema = (array) $schema;
+        if (count($schema) === 0) {
+            // an empty schema i.e. for an any type accepts already every value including null
+            return $original;
+        }
+
         if ($this->typeNullable && is_string($schema['type'] ?? null)) {
             $schema['type'] = [$schema['type'], 'null'];
 

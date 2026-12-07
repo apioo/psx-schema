@@ -1,503 +1,658 @@
 {
-    "$defs": {
-        "AnyPropertyType": {
-            "description": "Represents an any value which allows any kind of value",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "any"
-                    ]
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type"
-            ],
-            "additionalProperties": false
+  "$defs": {
+    "AnyPropertyType": {
+      "description": "Represents an any value which allows any kind of value",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
-        "ArrayDefinitionType": {
-            "description": "Represents an array which contains a dynamic list of values of the same type",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "array"
-                    ]
-                },
-                "schema": {
-                    "$ref": "#/$defs/PropertyType"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "type",
-                "schema"
-            ],
-            "additionalProperties": false
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "ArrayPropertyType": {
-            "description": "Represents an array which contains a dynamic list of values of the same type",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "array"
-                    ]
-                },
-                "schema": {
-                    "$ref": "#/$defs/PropertyType"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type",
-                "schema"
-            ],
-            "additionalProperties": false
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
-        "BooleanPropertyType": {
-            "description": "Represents a boolean value",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "boolean"
-                    ]
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type"
-            ],
-            "additionalProperties": false
-        },
-        "CollectionDefinitionType": {
-            "anyOf": [
-                {
-                    "$ref": "#/$defs/ArrayDefinitionType"
-                },
-                {
-                    "$ref": "#/$defs/MapDefinitionType"
-                }
-            ]
-        },
-        "CollectionPropertyType": {
-            "anyOf": [
-                {
-                    "$ref": "#/$defs/ArrayPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/MapPropertyType"
-                }
-            ]
-        },
-        "DefinitionType": {
-            "anyOf": [
-                {
-                    "$ref": "#/$defs/ArrayDefinitionType"
-                },
-                {
-                    "$ref": "#/$defs/MapDefinitionType"
-                },
-                {
-                    "$ref": "#/$defs/StructDefinitionType"
-                }
-            ]
-        },
-        "GenericPropertyType": {
-            "description": "Represents a generic value which can be replaced with a concrete type",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "generic"
-                    ]
-                },
-                "name": {
-                    "description": "The name of the generic, it is recommended to use common generic names like T or TValue. These generics can then be replaced on usage with a concrete type through the template property at a reference",
-                    "type": "string"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type",
-                "name"
-            ],
-            "additionalProperties": false
-        },
-        "IntegerPropertyType": {
-            "description": "Represents an integer value",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "integer"
-                    ]
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type"
-            ],
-            "additionalProperties": false
-        },
-        "MapDefinitionType": {
-            "description": "Represents a map which contains a dynamic set of key value entries of the same type",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "map"
-                    ]
-                },
-                "schema": {
-                    "$ref": "#/$defs/PropertyType"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "type",
-                "schema"
-            ],
-            "additionalProperties": false
-        },
-        "MapPropertyType": {
-            "description": "Represents a map which contains a dynamic set of key value entries of the same type",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "map"
-                    ]
-                },
-                "schema": {
-                    "$ref": "#/$defs/PropertyType"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type",
-                "schema"
-            ],
-            "additionalProperties": false
-        },
-        "NumberPropertyType": {
-            "description": "Represents a float value",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "number"
-                    ]
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type"
-            ],
-            "additionalProperties": false
-        },
-        "PropertyType": {
-            "anyOf": [
-                {
-                    "$ref": "#/$defs/AnyPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/ArrayPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/BooleanPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/GenericPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/IntegerPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/MapPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/NumberPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/ReferencePropertyType"
-                },
-                {
-                    "$ref": "#/$defs/StringPropertyType"
-                }
-            ]
-        },
-        "ReferencePropertyType": {
-            "description": "Represents a reference to a definition type",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "reference"
-                    ]
-                },
-                "target": {
-                    "description": "The target type, this must be a key which is available at the definitions map",
-                    "type": "string"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type",
-                "target"
-            ],
-            "additionalProperties": false
-        },
-        "ScalarPropertyType": {
-            "anyOf": [
-                {
-                    "$ref": "#/$defs/BooleanPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/IntegerPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/NumberPropertyType"
-                },
-                {
-                    "$ref": "#/$defs/StringPropertyType"
-                }
-            ]
-        },
-        "StringPropertyType": {
-            "description": "Represents a string value",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "nullable": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "string"
-                    ]
-                },
-                "default": {
-                    "description": "Optional a default value for this property",
-                    "type": "string"
-                },
-                "format": {
-                    "description": "Optional describes the format of the string. Supported are the following types: date, date-time and time. A code generator may use a fitting data type to represent such a format, if not supported it should fallback to a string",
-                    "type": "string"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "nullable",
-                "type",
-                "default",
-                "format"
-            ],
-            "additionalProperties": false
-        },
-        "StructDefinitionType": {
-            "description": "A struct represents a class/structure with a fix set of defined properties",
-            "type": "object",
-            "properties": {
-                "deprecated": {
-                    "description": "",
-                    "type": "boolean"
-                },
-                "description": {
-                    "description": "",
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string",
-                    "enum": [
-                        "struct"
-                    ]
-                },
-                "base": {
-                    "description": "Indicates whether this is a base structure, default is false. If true the structure is used a base type, this means it is not possible to create an instance from this structure",
-                    "type": "boolean"
-                },
-                "discriminator": {
-                    "description": "Optional the property name of a discriminator property. This should be only used in case this is also a base structure",
-                    "type": "string"
-                },
-                "parent": {
-                    "$ref": "#/$defs/ReferencePropertyType"
-                }
-            },
-            "required": [
-                "deprecated",
-                "description",
-                "type",
-                "base",
-                "discriminator",
-                "parent"
-            ],
-            "additionalProperties": false
+        "type": {
+          "type": "string",
+          "enum": [
+            "any"
+          ]
         }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type"
+      ],
+      "additionalProperties": false
     },
-    "description": "TypeSchema specification",
-    "type": "object",
-    "properties": {
-        "root": {
-            "description": "Specifies the root type of your specification, this must be a key which is available at the definitions map",
-            "type": "string"
+    "ArrayDefinitionType": {
+      "description": "Represents an array which contains a dynamic list of values of the same type",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "array"
+          ]
+        },
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PropertyType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "type",
+        "schema"
+      ],
+      "additionalProperties": false
     },
-    "required": [
-        "root"
-    ],
-    "additionalProperties": false
+    "ArrayPropertyType": {
+      "description": "Represents an array which contains a dynamic list of values of the same type",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "array"
+          ]
+        },
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PropertyType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "BooleanPropertyType": {
+      "description": "Represents a boolean value",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "boolean"
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "CollectionDefinitionType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArrayDefinitionType"
+        },
+        {
+          "$ref": "#/$defs/MapDefinitionType"
+        }
+      ]
+    },
+    "CollectionPropertyType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArrayPropertyType"
+        },
+        {
+          "$ref": "#/$defs/MapPropertyType"
+        }
+      ]
+    },
+    "DefinitionType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArrayDefinitionType"
+        },
+        {
+          "$ref": "#/$defs/MapDefinitionType"
+        },
+        {
+          "$ref": "#/$defs/StructDefinitionType"
+        }
+      ]
+    },
+    "GenericPropertyType": {
+      "description": "Represents a generic value which can be replaced with a concrete type",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "generic"
+          ]
+        },
+        "name": {
+          "description": "The name of the generic, it is recommended to use common generic names like T or TValue. These generics can then be replaced on usage with a concrete type through the template property at a reference",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "IntegerPropertyType": {
+      "description": "Represents an integer value",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "integer"
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "MapDefinitionType": {
+      "description": "Represents a map which contains a dynamic set of key value entries of the same type",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "map"
+          ]
+        },
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PropertyType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "type",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "MapPropertyType": {
+      "description": "Represents a map which contains a dynamic set of key value entries of the same type",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "map"
+          ]
+        },
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PropertyType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "NumberPropertyType": {
+      "description": "Represents a float value",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PropertyType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnyPropertyType"
+        },
+        {
+          "$ref": "#/$defs/ArrayPropertyType"
+        },
+        {
+          "$ref": "#/$defs/BooleanPropertyType"
+        },
+        {
+          "$ref": "#/$defs/GenericPropertyType"
+        },
+        {
+          "$ref": "#/$defs/IntegerPropertyType"
+        },
+        {
+          "$ref": "#/$defs/MapPropertyType"
+        },
+        {
+          "$ref": "#/$defs/NumberPropertyType"
+        },
+        {
+          "$ref": "#/$defs/ReferencePropertyType"
+        },
+        {
+          "$ref": "#/$defs/StringPropertyType"
+        }
+      ]
+    },
+    "ReferencePropertyType": {
+      "description": "Represents a reference to a definition type",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "reference"
+          ]
+        },
+        "target": {
+          "description": "The target type, this must be a key which is available at the definitions map",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "ScalarPropertyType": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BooleanPropertyType"
+        },
+        {
+          "$ref": "#/$defs/IntegerPropertyType"
+        },
+        {
+          "$ref": "#/$defs/NumberPropertyType"
+        },
+        {
+          "$ref": "#/$defs/StringPropertyType"
+        }
+      ]
+    },
+    "StringPropertyType": {
+      "description": "Represents a string value",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nullable": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string"
+          ]
+        },
+        "default": {
+          "description": "Optional a default value for this property",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "description": "Optional describes the format of the string. Supported are the following types: date, date-time and time. A code generator may use a fitting data type to represent such a format, if not supported it should fallback to a string",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "nullable",
+        "type",
+        "default",
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "StructDefinitionType": {
+      "description": "A struct represents a class/structure with a fix set of defined properties",
+      "type": "object",
+      "properties": {
+        "deprecated": {
+          "description": "",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "struct"
+          ]
+        },
+        "base": {
+          "description": "Indicates whether this is a base structure, default is false. If true the structure is used a base type, this means it is not possible to create an instance from this structure",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "discriminator": {
+          "description": "Optional the property name of a discriminator property. This should be only used in case this is also a base structure",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReferencePropertyType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "deprecated",
+        "description",
+        "type",
+        "base",
+        "discriminator",
+        "parent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "description": "TypeSchema specification",
+  "type": "object",
+  "properties": {
+    "root": {
+      "description": "Specifies the root type of your specification, this must be a key which is available at the definitions map",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "root"
+  ],
+  "additionalProperties": false
 }
