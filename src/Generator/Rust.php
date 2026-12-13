@@ -62,7 +62,7 @@ class Rust extends CodeGeneratorAbstract
 
     protected function writeStruct(Code\Name $name, array $properties, ?string $extends, ?array $generics, ?array $templates, StructDefinitionType $origin): string
     {
-        $code = '#[derive(Serialize, Deserialize)]' . "\n";
+        $code = '#[derive(Debug, Clone, Default, Serialize, Deserialize)]' . "\n";
         $generic = !empty($generics) && empty($templates) ? '<' . implode(', ', $generics) . '>' : '';
 
         $code.= 'pub struct ' . $name->getClass() . $generic . ' {' . "\n";
@@ -77,15 +77,19 @@ class Rust extends CodeGeneratorAbstract
                 $type = 'Box<' . $type . '>';
             }
 
+            $attributes = 'rename = "' . $property->getName()->getRaw() . '"';
             if ($property->isNullable() !== false) {
                 $type = 'Option<' . $type . '>';
+
+                // omit empty values
+                $attributes.= ', skip_serializing_if = "Option::is_none"';
             }
 
             if ($property->isDeprecated() === true) {
                 $code.= $this->indent . '#[deprecated()]' . "\n";
             }
 
-            $code.= $this->indent . '#[serde(rename = "' . $property->getName()->getRaw() . '")]' . "\n";
+            $code.= $this->indent . '#[serde(' . $attributes . ')]' . "\n";
             $code.= $this->indent . 'pub ' . $property->getName()->getProperty() . ': ' . $type . ',' . "\n";
             $code.= "\n";
         }
@@ -123,7 +127,8 @@ class Rust extends CodeGeneratorAbstract
         $comment = $origin->getDescription();
         if (!empty($comment)) {
             $code.= "\n";
-            $code.= '// ' . $comment;
+            // every line of a multiline description must be a comment
+            $code.= '// ' . str_replace("\n", "\n// ", $comment);
         }
 
         return $code;

@@ -35,9 +35,10 @@ class Rust extends GeneratorAbstract
     public function getContentType(ContentType $contentType, int $context): string
     {
         return match ($contentType->getShape()) {
-            ContentType::BINARY => 'Bytes',
-            ContentType::FORM => 'std::collections::HashMap<string, string>',
-            ContentType::JSON => 'serde_json::Value',
+            ContentType::BINARY => 'Vec<u8>',
+            ContentType::FORM => $this->getMap($this->getString()),
+            ContentType::JSON => $this->getAny(),
+            ContentType::MULTIPART => 'sdkgen::Multipart',
             default => $this->getString(),
         };
     }
@@ -56,7 +57,8 @@ class Rust extends GeneratorAbstract
     {
         return match ($format) {
             Format::DATE => 'chrono::NaiveDate',
-            Format::DATETIME => 'chrono::NaiveDateTime',
+            // a date-time value according to RFC3339 contains a timezone offset
+            Format::DATETIME => 'chrono::DateTime<chrono::FixedOffset>',
             Format::TIME => 'chrono::NaiveTime',
         };
     }

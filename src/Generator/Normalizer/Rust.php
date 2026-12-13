@@ -29,6 +29,19 @@ namespace PSX\Schema\Generator\Normalizer;
  */
 class Rust extends NormalizerAbstract
 {
+    public function file(string... $name): string
+    {
+        $file = parent::file(...$name);
+
+        // a reserved keyword can not be used as module name
+        return $this->isReservedKeyword($file) ? $file . '_' : $file;
+    }
+
+    protected function getArgumentStyle(): int
+    {
+        return self::SNAKE_CASE;
+    }
+
     protected function getPropertyStyle(): int
     {
         return self::SNAKE_CASE;
