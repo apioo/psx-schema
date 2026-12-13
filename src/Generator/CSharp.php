@@ -170,7 +170,10 @@ class CSharp extends CodeGeneratorAbstract
         if (!empty($comment)) {
             $code.= "\n";
             $code.= '/// <summary>' . "\n";
-            $code.= '/// ' . $comment . "\n";
+            // every line of the comment needs the prefix, the content is XML
+            foreach (preg_split('/\R/', htmlspecialchars($comment, ENT_NOQUOTES)) as $line) {
+                $code.= rtrim('/// ' . $line) . "\n";
+            }
             $code.= '/// </summary>';
         }
 
