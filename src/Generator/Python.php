@@ -201,7 +201,8 @@ class Python extends CodeGeneratorAbstract
         $comment = $origin->getDescription();
         if (!empty($comment)) {
             $code.= "\n";
-            $code.= '# ' . $comment;
+            // every line of a multiline description must be a comment
+            $code.= '# ' . str_replace("\n", "\n# ", $comment);
         }
 
         return $code;
