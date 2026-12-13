@@ -3,18 +3,18 @@ use crate::collection_definition_type::CollectionDefinitionType;
 use crate::property_type::PropertyType;
 
 // Represents an array which contains a dynamic list of values of the same type
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ArrayDefinitionType {
-    #[serde(rename = "schema")]
+    #[serde(rename = "schema", skip_serializing_if = "Option::is_none")]
     pub schema: Option<PropertyType>,
 
-    #[serde(rename = "type")]
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
     pub _type: Option<String>,
 
-    #[serde(rename = "deprecated")]
+    #[serde(rename = "deprecated", skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
 
-    #[serde(rename = "description")]
+    #[serde(rename = "description", skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
 }

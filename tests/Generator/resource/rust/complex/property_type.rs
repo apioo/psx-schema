@@ -10,18 +10,18 @@ use crate::reference_property_type::ReferencePropertyType;
 use crate::string_property_type::StringPropertyType;
 
 // Base property type
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PropertyType {
-    #[serde(rename = "deprecated")]
+    #[serde(rename = "deprecated", skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
 
-    #[serde(rename = "description")]
+    #[serde(rename = "description", skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
-    #[serde(rename = "nullable")]
+    #[serde(rename = "nullable", skip_serializing_if = "Option::is_none")]
     pub nullable: Option<bool>,
 
-    #[serde(rename = "type")]
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
     pub _type: Option<String>,
 
 }
