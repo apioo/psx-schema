@@ -101,6 +101,7 @@ class Java extends NormalizerAbstract
 
     public function comment(string $comment): string
     {
-        return str_replace('"', '\\"', $comment);
+        // the comment is used inside a string literal of an annotation
+        return str_replace(['\\', '"', "\r\n", "\r", "\n"], ['\\\\', '\\"', '\\n', '\\n', '\\n'], $comment);
     }
 }
