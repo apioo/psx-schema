@@ -175,7 +175,8 @@ class TypeScript extends CodeGeneratorAbstract
             }
 
             $code.= '/**' . "\n";
-            $code.= ' * ' . $comment . "\n";
+            // the comment must not be closed by the description
+            $code.= ' * ' . str_replace(["\r", '*/', "\n"], ['', '*\\/', "\n * "], $comment) . "\n";
             $code.= ' */';
         }
 
