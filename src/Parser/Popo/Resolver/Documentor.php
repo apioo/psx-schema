@@ -36,6 +36,7 @@ use PSX\Schema\Type\Factory\DefinitionTypeFactory;
 use PSX\Schema\Type\Factory\PropertyTypeFactory;
 use PSX\Schema\Type\PropertyTypeAbstract;
 use ReflectionClass;
+use ReflectionProperty;
 
 /**
  * Documentor
@@ -46,6 +47,9 @@ use ReflectionClass;
  */
 class Documentor implements ResolverInterface
 {
+    private const COLLECTION_V1 = 'phpDocumentor\\Reflection\\Types\\Collection';
+    private const GENERIC_V2 = 'phpDocumentor\\Reflection\\PseudoTypes\\Generic';
+
     private ContextFactory $contextFactory;
     private TypeResolver $typeResolver;
 
@@ -120,7 +124,7 @@ class Documentor implements ResolverInterface
         }
     }
 
-    public function resolveProperty(\ReflectionProperty $reflection): ?PropertyTypeAbstract
+    public function resolveProperty(ReflectionProperty $reflection): ?PropertyTypeAbstract
     {
         $tag = $this->getTag('var', $reflection->getDocComment());
         if (empty($tag)) {
@@ -134,7 +138,15 @@ class Documentor implements ResolverInterface
 
     public function buildPropertyType(Type $type): ?PropertyTypeAbstract
     {
-        if ($type instanceof Types\Object_) {
+        if ($this->isCollection($type)) {
+            $value = $this->getCollectionValueType($type);
+            $schema = $value === null ? null : $this->buildPropertyType($value);
+            if ($schema instanceof PropertyTypeAbstract) {
+                return PropertyTypeFactory::getMap($schema);
+            } else {
+                throw new ParserException('Map without type hint');
+            }
+        } elseif ($type instanceof Types\Object_) {
             $fqsen = (string) $type->getFqsen();
             if ($fqsen === '\\' . LocalDate::class) {
                 return PropertyTypeFactory::getDate();
@@ -148,14 +160,6 @@ class Documentor implements ResolverInterface
                 } else {
                     return PropertyTypeFactory::getGeneric($type->getFqsen()->getName());
                 }
-            }
-        } elseif ($type instanceof Types\Collection) {
-            $value = $type->getValueType();
-            $schema = $this->buildPropertyType($value);
-            if ($schema instanceof PropertyTypeAbstract) {
-                return PropertyTypeFactory::getMap($schema);
-            } else {
-                throw new ParserException('Map without type hint');
             }
         } elseif ($type instanceof Types\AbstractList) {
             $value = $type->getValueType();
@@ -185,6 +189,36 @@ class Documentor implements ResolverInterface
         return null;
     }
 
+    /**
+     * type-resolver ^1.0 resolves i.e. Foo<string> to Types\Collection, ^2.0 resolves it to PseudoTypes\Generic
+     */
+    private function isCollection(Type $type): bool
+    {
+        return is_a($type, self::COLLECTION_V1)
+            || is_a($type, self::GENERIC_V2);
+    }
+
+    private function isV1Collection(Type $type): bool
+    {
+        return is_a($type, self::COLLECTION_V1);
+    }
+
+    private function getCollectionValueType(Type $type): ?Type
+    {
+        if ($type instanceof Types\AbstractList && $this->isV1Collection($type)) {
+            return $type->getValueType();
+        }
+
+        if (method_exists($type, 'getTypes')) {
+            $types = $type->getTypes();
+            $last = is_array($types) ? end($types) : false;
+
+            return $last instanceof Type ? $last : null;
+        }
+
+        return null;
+    }
+
     private function getTag(string $tag, string $comment): ?string
     {
         preg_match('/@' . $tag . ' (.*)\R/', $comment, $matches);
@@ -201,8 +235,8 @@ class Documentor implements ResolverInterface
         $context = $this->contextFactory->createFromReflector($reflection);
         $type = $this->typeResolver->resolve($tag, $context);
 
-        if ($type instanceof Types\Collection) {
-            $value = $type->getValueType();
+        if ($this->isCollection($type)) {
+            $value = $this->getCollectionValueType($type);
             if ($value instanceof Types\Object_) {
                 $values[] = (string) $value->getFqsen();
             }
