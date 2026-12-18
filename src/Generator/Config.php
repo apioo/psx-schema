@@ -33,7 +33,12 @@ use PSX\Record\Record;
  */
 class Config extends Record
 {
-    public const NAMESPACE = 'namespace';
+    public const NAMESPACE_ = 'namespace';
+
+    /**
+     * @deprecated the constant name NAMESPACE is deprecated since PHP 8.6, use NAMESPACE_ instead
+     */
+    public const NAMESPACE = self::NAMESPACE_;
     public const MAPPING = 'mapping';
     public const INDENT = 'indent';
     public const HEADING = 'heading';
@@ -70,7 +75,7 @@ class Config extends Record
     public static function of(string $namespace, array $mapping = []): Config
     {
         $config = new self();
-        $config->put(self::NAMESPACE, $namespace);
+        $config->put(self::NAMESPACE_, $namespace);
         $config->put(self::MAPPING, $mapping);
 
         return $config;

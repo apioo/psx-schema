@@ -62,7 +62,7 @@ abstract class CodeGeneratorAbstract implements GeneratorInterface, TypeAwareInt
 
         $this->normalizer = $this->newNormalizer();
         $this->generator  = $this->newTypeGenerator($mapping);
-        $this->namespace  = $config?->get(Config::NAMESPACE);
+        $this->namespace  = $config?->get(Config::NAMESPACE_);
         $this->mapping    = $mapping;
         $this->indent     = str_repeat(' ', $this->getIndent());
     }
