@@ -33,16 +33,16 @@ use PSX\Record\Record;
  */
 class Config extends Record
 {
-    public const NAMESPACE_ = 'namespace';
+    public const string NAMESPACE_NAME = 'namespace';
 
     /**
-     * @deprecated the constant name NAMESPACE is deprecated since PHP 8.6, use NAMESPACE_ instead
+     * @deprecated the constant name NAMESPACE is deprecated since PHP 8.6, use NAMESPACE_NAME instead
      */
-    public const NAMESPACE = self::NAMESPACE_;
-    public const MAPPING = 'mapping';
-    public const INDENT = 'indent';
-    public const HEADING = 'heading';
-    public const PREFIX = 'prefix';
+    public const string NAMESPACE = self::NAMESPACE_NAME;
+    public const string MAPPING = 'mapping';
+    public const string INDENT = 'indent';
+    public const string HEADING = 'heading';
+    public const string PREFIX = 'prefix';
 
     public function toString(): string
     {
@@ -75,7 +75,7 @@ class Config extends Record
     public static function of(string $namespace, array $mapping = []): Config
     {
         $config = new self();
-        $config->put(self::NAMESPACE_, $namespace);
+        $config->put(self::NAMESPACE_NAME, $namespace);
         $config->put(self::MAPPING, $mapping);
 
         return $config;
