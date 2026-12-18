@@ -1,20 +1,20 @@
-use serde::{Serialize, Deserialize};
 use crate::scalar_property_type::ScalarPropertyType;
+use serde::{Deserialize, Serialize};
 
-// Represents a float value
+/// Represents a float value
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NumberPropertyType {
-    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub _type: Option<String>,
 
-    #[serde(rename = "deprecated", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
 
-    #[serde(rename = "description", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
-    #[serde(rename = "nullable", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub nullable: Option<bool>,
-
 }
 

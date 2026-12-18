@@ -65,11 +65,19 @@ class Rust extends CodeGeneratorAbstract
         $code = '#[derive(Debug, Clone, Default, Serialize, Deserialize)]' . "\n";
         $generic = !empty($generics) && empty($templates) ? '<' . implode(', ', $generics) . '>' : '';
 
+        // in case all names follow the camel case convention we need only one attribute for the complete struct
+        $camelCase = $this->isCamelCase($properties);
+        if ($camelCase) {
+            $code.= '#[serde(rename_all = "camelCase")]' . "\n";
+        }
+
         $code.= 'pub struct ' . $name->getClass() . $generic . ' {' . "\n";
 
+        $fields = [];
         foreach ($properties as $property) {
             /** @var Code\Property $property */
             $type = $property->getType();
+            $fieldName = $property->getName()->getProperty();
 
             // a recursive type needs an indirection otherwise it would have an infinite size
             $origin = $property->getOrigin();
@@ -77,23 +85,36 @@ class Rust extends CodeGeneratorAbstract
                 $type = 'Box<' . $type . '>';
             }
 
-            $attributes = 'rename = "' . $property->getName()->getRaw() . '"';
+            $attributes = [];
+            if (!$camelCase && $property->getName()->getRaw() !== $fieldName) {
+                $attributes[] = 'rename = "' . $property->getName()->getRaw() . '"';
+            }
+
             if ($property->isNullable() !== false) {
                 $type = 'Option<' . $type . '>';
 
                 // omit empty values
-                $attributes.= ', skip_serializing_if = "Option::is_none"';
+                $attributes[] = 'skip_serializing_if = "Option::is_none"';
+            }
+
+            $field = '';
+            $comment = (string) $property->getComment();
+            if ($comment !== '') {
+                $field.= $this->indent . '/// ' . str_replace("\n", "\n" . $this->indent . '/// ', trim($comment)) . "\n";
             }
 
             if ($property->isDeprecated() === true) {
-                $code.= $this->indent . '#[deprecated()]' . "\n";
+                $field.= $this->indent . '#[deprecated]' . "\n";
             }
 
-            $code.= $this->indent . '#[serde(' . $attributes . ')]' . "\n";
-            $code.= $this->indent . 'pub ' . $property->getName()->getProperty() . ': ' . $type . ',' . "\n";
-            $code.= "\n";
+            if ($attributes !== []) {
+                $field.= $this->indent . '#[serde(' . implode(', ', $attributes) . ')]' . "\n";
+            }
+
+            $fields[] = $field . $this->indent . 'pub ' . $fieldName . ': ' . $type . ',' . "\n";
         }
 
+        $code.= implode("\n", $fields);
         $code.= '}' . "\n";
 
         return $code;
@@ -106,7 +127,7 @@ class Rust extends CodeGeneratorAbstract
 
     protected function writeArray(Code\Name $name, string $type, ArrayDefinitionType $origin): string
     {
-        return 'pub type ' . $name->getClass() . ' = std::collections::LinkedList<' . $type . '>;' . "\n";
+        return 'pub type ' . $name->getClass() . ' = Vec<' . $type . '>;' . "\n";
     }
 
     protected function writeHeader(DefinitionTypeAbstract $origin, Code\Name $className): string
@@ -128,10 +149,32 @@ class Rust extends CodeGeneratorAbstract
         if (!empty($comment)) {
             $code.= "\n";
             // every line of a multiline description must be a comment
-            $code.= '// ' . str_replace("\n", "\n// ", $comment);
+            $code.= '/// ' . str_replace("\n", "\n/// ", $comment);
         }
 
         return $code;
+    }
+
+    /**
+     * Checks whether serde would produce all names with the rename_all camelCase rule, in this case at least one name
+     * must differ from the field name otherwise we dont need a rule at all
+     *
+     * @param list<Code\Property> $properties
+     */
+    private function isCamelCase(array $properties): bool
+    {
+        $required = false;
+        foreach ($properties as $property) {
+            $fieldName = $property->getName()->getProperty();
+            $camelCase = lcfirst(str_replace('_', '', ucwords($fieldName, '_')));
+            if ($property->getName()->getRaw() !== $camelCase) {
+                return false;
+            }
+
+            $required = $required || $camelCase !== $fieldName;
+        }
+
+        return $required;
     }
 
     /**
@@ -170,10 +213,6 @@ class Rust extends CodeGeneratorAbstract
     {
         $imports = [];
 
-        if ($origin instanceof StructDefinitionType) {
-            $imports[] = 'use serde::{Serialize, Deserialize};';
-        }
-
         $refs = TypeUtil::findRefs($origin);
         foreach ($refs as $ref) {
             [$ns, $name] = TypeUtil::split($ref);
@@ -183,6 +222,13 @@ class Rust extends CodeGeneratorAbstract
             }
 
             $imports[] = 'use crate::' . $this->normalizer->file($name) . '::' . $this->normalizer->class($name) . ';';
+        }
+
+        // sorted like rustfmt would do it
+        sort($imports);
+
+        if ($origin instanceof StructDefinitionType) {
+            $imports[] = 'use serde::{Deserialize, Serialize};';
         }
 
         return $imports;
