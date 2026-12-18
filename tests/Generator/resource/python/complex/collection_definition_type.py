@@ -1,9 +1,10 @@
 from __future__ import annotations
-from pydantic import BaseModel, ConfigDict, Field, GetCoreSchemaHandler, Tag
-from pydantic_core import CoreSchema, core_schema
-from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal, TYPE_CHECKING
+
+from typing import TYPE_CHECKING, Annotated, Union
+
+from pydantic import Field
+
 from .definition_type import DefinitionType
-from .property_type import PropertyType
 
 if TYPE_CHECKING:
     from .any_property_type import AnyPropertyType
@@ -19,6 +20,6 @@ if TYPE_CHECKING:
 
 # Base collection type
 class CollectionDefinitionType(DefinitionType):
-    schema_: Annotated[Union["AnyPropertyType", "ArrayPropertyType", "BooleanPropertyType", "GenericPropertyType", "IntegerPropertyType", "MapPropertyType", "NumberPropertyType", "ReferencePropertyType", "StringPropertyType"], Field(discriminator="type")] = Field(alias="schema")
-
-
+    schema_: Annotated[Union["AnyPropertyType", "ArrayPropertyType", "BooleanPropertyType", "GenericPropertyType", "IntegerPropertyType", "MapPropertyType", "NumberPropertyType", "ReferencePropertyType", "StringPropertyType"], Field(discriminator="type")] = Field(
+        alias="schema"
+    )

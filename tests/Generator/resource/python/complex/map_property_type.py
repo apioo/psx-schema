@@ -1,12 +1,10 @@
 from __future__ import annotations
-from pydantic import BaseModel, ConfigDict, Field, GetCoreSchemaHandler, Tag
-from pydantic_core import CoreSchema, core_schema
-from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal, TYPE_CHECKING
+
+from typing import Literal
+
 from .collection_property_type import CollectionPropertyType
 
 
 # Represents a map which contains a dynamic set of key value entries of the same type
 class MapPropertyType(CollectionPropertyType):
-    type: Literal["map"] = Field(alias="type")
-
-
+    type: Literal["map"]

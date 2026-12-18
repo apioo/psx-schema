@@ -1,12 +1,10 @@
 from __future__ import annotations
-from pydantic import BaseModel, ConfigDict, Field, GetCoreSchemaHandler, Tag
-from pydantic_core import CoreSchema, core_schema
-from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal, TYPE_CHECKING
+
+from typing import Literal
+
 from .scalar_property_type import ScalarPropertyType
 
 
 # Represents a float value
 class NumberPropertyType(ScalarPropertyType):
-    type: Literal["number"] = Field(alias="type")
-
-
+    type: Literal["number"]

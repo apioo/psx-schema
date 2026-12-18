@@ -21,19 +21,15 @@
 namespace PSX\Schema\Generator;
 
 use PSX\Schema\DefinitionsInterface;
-use PSX\Schema\SchemaInterface;
-use PSX\Schema\Exception\GeneratorException;
 use PSX\Schema\Format;
 use PSX\Schema\Generator\Normalizer\NormalizerInterface;
 use PSX\Schema\Generator\Type\GeneratorInterface;
+use PSX\Schema\SchemaInterface;
 use PSX\Schema\Type\ArrayDefinitionType;
 use PSX\Schema\Type\ArrayPropertyType;
-use PSX\Schema\Type\CollectionPropertyType;
 use PSX\Schema\Type\DefinitionTypeAbstract;
 use PSX\Schema\Type\MapDefinitionType;
 use PSX\Schema\Type\MapPropertyType;
-use PSX\Schema\Type\PropertyTypeAbstract;
-use PSX\Schema\Type\ReferencePropertyType;
 use PSX\Schema\Type\StringPropertyType;
 use PSX\Schema\Type\StructDefinitionType;
 use PSX\Schema\TypeUtil;
@@ -49,9 +45,22 @@ class Python extends CodeGeneratorAbstract
 {
     use DiscriminatorTrait;
 
+    /**
+     * The max line width of the black code formatter
+     */
+    private const MAX_WIDTH = 88;
+
     public function generate(SchemaInterface $schema): Code\Chunks|string
     {
         $chunks = parent::generate($schema);
+        if ($chunks instanceof Code\Chunks) {
+            foreach ($chunks->getChunks() as $identifier => $chunk) {
+                if (is_string($chunk)) {
+                    $chunks->append($identifier, $this->optimizeImports($chunk));
+                }
+            }
+        }
+
         if ($chunks instanceof Code\Chunks && $this->hasDeferredImports($chunks)) {
             $chunks->append('__init__', $this->writeInit($chunks));
         }
@@ -81,6 +90,7 @@ class Python extends CodeGeneratorAbstract
             foreach ($generics as $type) {
                 $code.= $type . ' = TypeVar("' . $type . '")' . "\n";
             }
+            $code.= "\n\n";
         }
 
         $code.= 'class ' . $name->getClass();
@@ -110,11 +120,14 @@ class Python extends CodeGeneratorAbstract
         if (isset($parentMapping[$name->getRaw()])) {
             $discriminatorProperty = $this->normalizer->property($parentDiscriminator);
 
-            $code.= $this->indent . $discriminatorProperty . ': Literal["' . $parentMapping[$name->getRaw()] . '"] = Field(alias="' . $parentDiscriminator . '")' . "\n";
+            $arguments = $discriminatorProperty === $parentDiscriminator ? [] : ['alias="' . $parentDiscriminator . '"'];
+            $code.= $this->writeField($discriminatorProperty, 'Literal["' . $parentMapping[$name->getRaw()] . '"]', null, $arguments);
         }
 
         $originDiscriminator = $origin->getDiscriminator();
         $hasBody = empty($extends) || isset($parentMapping[$name->getRaw()]);
+
+        $names = array_map(fn(Code\Property $property) => $property->getName()->getProperty(), $properties);
 
         foreach ($properties as $property) {
             /** @var Code\Property $property */
@@ -132,28 +145,40 @@ class Python extends CodeGeneratorAbstract
                 $type = $property->getType();
             }
 
+            // use the builtin generic types
+            foreach (['List' => 'list', 'Dict' => 'dict'] as $alias => $builtin) {
+                if (!in_array($builtin, $names, true)) {
+                    $type = (string) preg_replace('/(?<![\w."])' . $alias . '\[/', $builtin . '[', $type);
+                }
+            }
+
             if ($property->isNullable() !== false && !$isDiscriminatorProperty && empty($discriminator)) {
-                $type = 'Optional[' . $type . ']';
+                $type.= ' | None';
             }
 
-            $deprecated = '';
-            if ($property->isDeprecated() === true) {
-                $deprecated = ', deprecated=True';
-            }
-
-            $default = '';
+            $default = null;
             $defaultValue = $property->getDefault();
+            if (!$isDiscriminatorProperty && empty($discriminator)) {
+                if ($defaultValue !== null) {
+                    $default = '"' . addcslashes($defaultValue, '"\\') . '"';
+                } elseif ($property->isNullable() !== false) {
+                    $default = 'None';
+                }
+            }
 
-            if ($isDiscriminatorProperty || !empty($discriminator)) {
-                $default = '';
-            } elseif ($defaultValue !== null) {
-                $default = 'default="' . addcslashes($defaultValue, '"\\') . '", ';
-            } elseif ($property->isNullable() !== false) {
-                $default = 'default=None, ';
+            // an alias is only needed in case the name differs
+            $fieldName = $property->getName()->getProperty();
+            $arguments = [];
+            if ($property->getName()->getRaw() !== $fieldName) {
+                $arguments[] = 'alias="' . $property->getName()->getRaw() . '"';
+            }
+
+            if ($property->isDeprecated() === true) {
+                $arguments[] = 'deprecated=True';
             }
 
             $hasBody = true;
-            $code.= $this->indent . $property->getName()->getProperty() . ': ' . $type . ' = Field(' . $default . 'alias="' . $property->getName()->getRaw() . '"' . $deprecated . ')' . "\n";
+            $code.= $this->writeField($fieldName, $type, $default, $arguments);
         }
 
         if (!$hasBody) {
@@ -165,13 +190,37 @@ class Python extends CodeGeneratorAbstract
         return $code;
     }
 
+    /**
+     * @param list<string> $arguments
+     */
+    private function writeField(string $name, string $type, ?string $default, array $arguments): string
+    {
+        $line = $this->indent . $name . ': ' . $type;
+        if ($arguments === []) {
+            return $line . ($default === null ? '' : ' = ' . $default) . "\n";
+        }
+
+        if ($default !== null) {
+            array_unshift($arguments, 'default=' . $default);
+        }
+
+        $code = $line . ' = Field(' . implode(', ', $arguments) . ')';
+        if (strlen($code) <= self::MAX_WIDTH) {
+            return $code . "\n";
+        }
+
+        $inner = $this->indent . $this->indent . implode(', ', $arguments);
+        if (strlen($inner) > self::MAX_WIDTH) {
+            $inner = implode("\n", array_map(fn(string $argument) => $this->indent . $this->indent . $argument . ',', $arguments));
+        }
+
+        return $line . ' = Field(' . "\n" . $inner . "\n" . $this->indent . ')' . "\n";
+    }
+
     protected function writeMap(Code\Name $name, string $type, MapDefinitionType $origin): string
     {
         $code = 'class ' . $name->getClass() . '(UserDict[str, ' . $type . ']):' . "\n";
-        $code.= '    @classmethod' . "\n";
-        $code.= '    def __get_pydantic_core_schema__(cls, source_type: Any, handler: GetCoreSchemaHandler) -> CoreSchema:' . "\n";
-        $code.= '        return core_schema.dict_schema(handler.generate_schema(str), handler.generate_schema(' . $type . '))' . "\n";
-        $code.= "\n";
+        $code.= $this->writeCoreSchema('core_schema.dict_schema(', ['handler.generate_schema(str)', 'handler.generate_schema(' . $type . ')']);
 
         return $code;
     }
@@ -179,10 +228,26 @@ class Python extends CodeGeneratorAbstract
     protected function writeArray(Code\Name $name, string $type, ArrayDefinitionType $origin): string
     {
         $code = 'class ' . $name->getClass() . '(UserList[' . $type . ']):' . "\n";
-        $code.= '    @classmethod' . "\n";
-        $code.= '    def __get_pydantic_core_schema__(cls, source_type: Any, handler: GetCoreSchemaHandler) -> CoreSchema:' . "\n";
-        $code.= '        return core_schema.list_schema(handler.generate_schema(' . $type . '))' . "\n";
-        $code.= "\n";
+        $code.= $this->writeCoreSchema('core_schema.list_schema(', ['handler.generate_schema(' . $type . ')']);
+
+        return $code;
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    private function writeCoreSchema(string $call, array $arguments): string
+    {
+        $return = '        return ' . $call . implode(', ', $arguments) . ')';
+        if (strlen($return) > self::MAX_WIDTH) {
+            $return = '        return ' . $call . "\n" . implode('', array_map(fn(string $argument) => '            ' . $argument . ',' . "\n", $arguments)) . '        )';
+        }
+
+        $code = '    @classmethod' . "\n";
+        $code.= '    def __get_pydantic_core_schema__(' . "\n";
+        $code.= '        cls, source_type: Any, handler: GetCoreSchemaHandler' . "\n";
+        $code.= '    ) -> CoreSchema:' . "\n";
+        $code.= $return . "\n";
 
         return $code;
     }
@@ -212,10 +277,11 @@ class Python extends CodeGeneratorAbstract
     {
         $imports = [];
 
+        // unused imports are removed after the code was generated
         $imports[] = 'from __future__ import annotations';
         $imports[] = 'from pydantic import BaseModel, ConfigDict, Field, GetCoreSchemaHandler, Tag';
         $imports[] = 'from pydantic_core import CoreSchema, core_schema';
-        $imports[] = 'from typing import Any, Dict, Generic, List, Optional, TypeVar, Annotated, Union, Literal, TYPE_CHECKING';
+        $imports[] = 'from typing import TYPE_CHECKING, Annotated, Any, Dict, Generic, List, Literal, TypeVar, Union';
 
         if ($origin instanceof MapDefinitionType) {
             $imports[] = 'from collections import UserDict';
@@ -263,6 +329,89 @@ class Python extends CodeGeneratorAbstract
         return $imports;
     }
 
+    /**
+     * Removes all imports which are not used by the code and sorts the remaining imports like isort does
+     */
+    private function optimizeImports(string $code): string
+    {
+        $imports = [];
+        $deferred = [];
+        $body = [];
+        foreach (explode("\n", $code) as $line) {
+            if (preg_match('/^(?:from \S+ )?import .+$/', $line)) {
+                $imports[] = $line;
+            } elseif (preg_match('/^ +(from \.\S+ import \w+)$/', $line, $matches)) {
+                $deferred[] = $matches[1];
+            } elseif ($line !== 'if TYPE_CHECKING:') {
+                $body[] = $line;
+            }
+        }
+
+        $body = trim(implode("\n", $body), "\n");
+
+        // comments and string values can contain a name without using it
+        $used = (string) preg_replace(['/^\s*#.*$/m', '/(alias|default)="(?:[^"\\\\]|\\\\.)*"/'], '', $body);
+        if ($deferred !== []) {
+            $used.= ' TYPE_CHECKING';
+        }
+        $uses = fn(string $name): bool => preg_match('/(?<![\w.])' . preg_quote($name, '/') . '\b/', $used) === 1;
+
+        $sections = ['future' => [], 'standard' => [], 'thirdParty' => [], 'local' => []];
+        foreach ($imports as $import) {
+            if (!preg_match('/^(?:from (\S+) )?import (.+)$/', $import, $matches)) {
+                continue;
+            }
+
+            [, $module, $names] = $matches;
+            if ($module === '__future__') {
+                $sections['future'][$module] = $import;
+                continue;
+            }
+
+            $names = array_values(array_filter(explode(', ', $names), $uses));
+            if ($names === []) {
+                continue;
+            }
+
+            if ($module === '') {
+                // "import x" statements are placed before "from x import y" statements
+                $sections['standard'][' ' . $names[0]] = 'import ' . $names[0];
+                continue;
+            }
+
+            $section = match (true) {
+                str_starts_with($module, '.') => 'local',
+                in_array($module, ['collections', 'typing'], true) => 'standard',
+                default => 'thirdParty',
+            };
+
+            $line = 'from ' . $module . ' import ' . implode(', ', $names);
+            if (strlen($line) > self::MAX_WIDTH) {
+                $line = 'from ' . $module . ' import (' . "\n" . implode('', array_map(fn(string $name) => '    ' . $name . ',' . "\n", $names)) . ')';
+            }
+
+            $sections[$section][$module] = $line;
+        }
+
+        $blocks = [];
+        foreach ($sections as $lines) {
+            if ($lines !== []) {
+                ksort($lines);
+                $blocks[] = implode("\n", $lines);
+            }
+        }
+
+        if ($deferred !== []) {
+            sort($deferred);
+            $blocks[] = 'if TYPE_CHECKING:' . "\n" . implode("\n", array_map(fn(string $import) => '    ' . $import, $deferred));
+        }
+
+        // two empty lines are only needed before a class, type variables follow after one empty line
+        $separator = preg_match('/^\w+ = TypeVar\(/', $body) ? "\n\n" : "\n\n\n";
+
+        return implode("\n\n", $blocks) . $separator . $body . "\n";
+    }
+
     private function hasDeferredImports(Code\Chunks $chunks): bool
     {
         foreach ($chunks->getChunks() as $chunk) {
@@ -276,19 +425,39 @@ class Python extends CodeGeneratorAbstract
 
     private function writeInit(Code\Chunks $chunks): string
     {
-        $code = 'from pydantic import BaseModel' . "\n";
+        $code = 'from typing import Annotated, Literal, Union' . "\n\n";
+        $code.= 'from pydantic import BaseModel, Field' . "\n\n";
+        $imports = [];
+        $classes = [];
         foreach ($chunks->getChunks() as $identifier => $chunk) {
             if (is_string($chunk) && preg_match('/^class (\w+)/m', $chunk, $matches)) {
-                $code.= 'from .' . $identifier . ' import ' . $matches[1] . "\n";
+                $imports[$identifier] = 'from .' . $identifier . ' import ' . $matches[1] . "\n";
+                $classes[] = $matches[1];
             }
         }
 
+        ksort($imports);
+        $code.= implode('', $imports);
+
+        sort($classes);
+        $code.= "\n";
+        $code.= '__all__ = [' . "\n" . implode('', array_map(fn(string $class) => '    "' . $class . '",' . "\n", $classes)) . ']' . "\n";
+
         $code.= "\n";
         $code.= '# resolve all types which could not be imported at the module because of circular imports' . "\n";
-        $code.= '_types = {name: value for name, value in list(globals().items()) if isinstance(value, type)}' . "\n";
+        $code.= '_types = {' . "\n";
+        $code.= $this->indent . 'name: value for name, value in list(globals().items()) if isinstance(value, type)' . "\n";
+        $code.= '}' . "\n";
+        // an inherited annotation is resolved at the module of the sub class which does not import those names
+        $code.= '_namespace = {' . "\n";
+        foreach (['Annotated', 'Field', 'Literal', 'Union'] as $name) {
+            $code.= $this->indent . '"' . $name . '": ' . $name . ',' . "\n";
+        }
+        $code.= $this->indent . '**_types,' . "\n";
+        $code.= '}' . "\n";
         $code.= 'for _type in _types.values():' . "\n";
         $code.= $this->indent . 'if _type is not BaseModel and issubclass(_type, BaseModel):' . "\n";
-        $code.= $this->indent . $this->indent . '_type.model_rebuild(_types_namespace=_types)' . "\n";
+        $code.= $this->indent . $this->indent . '_type.model_rebuild(_types_namespace=_namespace)' . "\n";
 
         return $code;
     }
