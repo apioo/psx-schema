@@ -41,6 +41,7 @@ jobs:
         run: vendor/bin/phpunit
   generated-code:
     name: "Generated code (${{ matrix.language }})"
+    needs: [phpstan, phpunit]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
