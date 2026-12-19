@@ -49,7 +49,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
 
     protected ?Meta $meta = null;
     protected ?\PSX\DateTime\LocalDate $sendDate = null;
-    protected ?\PSX\DateTime\LocalDateTime $readDate = null;
+    protected ?\PSX\DateTime\OffsetDateTime $readDate = null;
 
     #[Deprecated(true)]
     protected ?float $price = null;
@@ -218,12 +218,12 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
         return $this->sendDate;
     }
 
-    public function setReadDate(?\PSX\DateTime\LocalDateTime $readDate): void
+    public function setReadDate(?\PSX\DateTime\OffsetDateTime $readDate): void
     {
         $this->readDate = $readDate;
     }
 
-    public function getReadDate(): ?\PSX\DateTime\LocalDateTime
+    public function getReadDate(): ?\PSX\DateTime\OffsetDateTime
     {
         return $this->readDate;
     }

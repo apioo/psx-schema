@@ -23,6 +23,7 @@ namespace PSX\Schema\Parser\Popo;
 use PSX\DateTime\LocalDate;
 use PSX\DateTime\LocalDateTime;
 use PSX\DateTime\LocalTime;
+use PSX\DateTime\OffsetDateTime;
 use PSX\DateTime\Period;
 use PSX\Record\Record;
 use PSX\Record\RecordInterface;
@@ -33,7 +34,6 @@ use PSX\Schema\Type\ArrayDefinitionType;
 use PSX\Schema\Type\ArrayPropertyType;
 use PSX\Schema\Type\ArrayTypeInterface;
 use PSX\Schema\Type\BooleanPropertyType;
-use PSX\Schema\Type\CollectionPropertyType;
 use PSX\Schema\Type\IntegerPropertyType;
 use PSX\Schema\Type\MapDefinitionType;
 use PSX\Schema\Type\MapPropertyType;
@@ -71,7 +71,7 @@ class Dumper
         if (is_iterable($data)) {
             return $this->dumpIterable($data);
         } elseif ($data instanceof \DateTimeInterface) {
-            return LocalDateTime::from($data)->toString();
+            return OffsetDateTime::from($data)->toString();
         } elseif ($data instanceof \DateInterval) {
             return Period::from($data)->toString();
         } elseif ($data instanceof \JsonSerializable) {
@@ -205,10 +205,10 @@ class Dumper
                     return LocalDate::from($value)->toString();
                 }
             } elseif ($format === Format::DATETIME) {
-                if ($value instanceof LocalDateTime) {
+                if ($value instanceof OffsetDateTime || $value instanceof LocalDateTime) {
                     return $value->toString();
                 } elseif ($value instanceof \DateTimeInterface) {
-                    return LocalDateTime::from($value)->toString();
+                    return OffsetDateTime::from($value)->toString();
                 }
             } elseif ($format === Format::TIME) {
                 if ($value instanceof LocalTime) {

@@ -15,7 +15,7 @@
     "php": ">=8.4",
     "nikic/php-parser": "^4.0|^5.0",
     "psr/cache": "^1.0|^2.0|^3.0",
-    "psx/datetime": "^3.0",
+    "psx/datetime": "^3.2",
     "psx/http": "^4.0",
     "psx/json": "^3.0",
     "psx/record": "^3.0",

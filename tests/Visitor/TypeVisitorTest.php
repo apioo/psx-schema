@@ -23,11 +23,13 @@ namespace PSX\Schema\Tests\Visitor;
 use PHPUnit\Framework\TestCase;
 use PSX\DateTime\LocalDate;
 use PSX\DateTime\LocalDateTime;
+use PSX\DateTime\OffsetDateTime;
 use PSX\DateTime\LocalTime;
 use PSX\Record\RecordInterface;
 use PSX\Schema\Exception\TraverserException;
 use PSX\Schema\Exception\ValidationException;
 use PSX\Schema\Tests\Visitor\TypeVisitor\ArrayAccessClass;
+use PSX\Schema\Tests\Visitor\TypeVisitor\DateTimeClass;
 use PSX\Schema\Tests\Visitor\TypeVisitor\PopoClass;
 use PSX\Schema\Tests\Visitor\TypeVisitor\PopoConstructorClass;
 use PSX\Schema\Tests\Visitor\TypeVisitor\RecordClass;
@@ -216,12 +218,29 @@ class TypeVisitorTest extends TestCase
         $this->assertEquals(['foo' => 'bar', 'bar' => 'foo'], $record->getProperties());
     }
 
+    public function testVisitStructDateTime(): void
+    {
+        $type = DefinitionTypeFactory::getStruct();
+        $type->setAttribute(DefinitionTypeAbstract::ATTR_CLASS, DateTimeClass::class);
+        $data = new \stdClass();
+        $data->local = OffsetDateTime::parse('2015-04-25T19:35:20+01:00');
+        $data->offset = OffsetDateTime::parse('2015-04-25T19:35:20+01:00');
+
+        /** @var DateTimeClass $result */
+        $result = (new TypeVisitor())->visitStruct($data, $type, '');
+
+        $this->assertInstanceOf(LocalDateTime::class, $result->getLocal());
+        $this->assertEquals('2015-04-25T19:35:20Z', $result->getLocal()->toString());
+        $this->assertInstanceOf(OffsetDateTime::class, $result->getOffset());
+        $this->assertEquals('2015-04-25T19:35:20+01:00', $result->getOffset()->toString());
+    }
+
     public function testVisitDateTime(): void
     {
         $type = PropertyTypeFactory::getDateTime();
 
-        $this->assertInstanceOf(LocalDateTime::class, (new TypeVisitor())->visitDateTime('2002-10-10T17:00:00Z', $type, ''));
-        $this->assertInstanceOf(LocalDateTime::class, (new TypeVisitor())->visitDateTime('2002-10-10T17:00:00+01:00', $type, ''));
+        $this->assertInstanceOf(OffsetDateTime::class, (new TypeVisitor())->visitDateTime('2002-10-10T17:00:00Z', $type, ''));
+        $this->assertInstanceOf(OffsetDateTime::class, (new TypeVisitor())->visitDateTime('2002-10-10T17:00:00+01:00', $type, ''));
     }
 
     public function testVisitDateTimeInvalidFormat(): void
@@ -239,7 +258,7 @@ class TypeVisitorTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $validator = new Validator([
-            new Field('/foo/bar', [function (LocalDateTime $data) {
+            new Field('/foo/bar', [function (OffsetDateTime $data) {
                 return $data->getDayOfMonth() == 8;
             }])
         ]);

@@ -20,6 +20,7 @@
 
 namespace PSX\Schema\Parser\Popo\Resolver;
 
+use PSX\DateTime\OffsetDateTime;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\TypeResolver;
 use phpDocumentor\Reflection\Types;
@@ -150,7 +151,7 @@ class Documentor implements ResolverInterface
             $fqsen = (string) $type->getFqsen();
             if ($fqsen === '\\' . LocalDate::class) {
                 return PropertyTypeFactory::getDate();
-            } elseif ($fqsen === '\\' . LocalDateTime::class || $fqsen === '\\' . \DateTime::class || $fqsen === '\\' . \DateTimeInterface::class) {
+            } elseif ($fqsen === '\\' . OffsetDateTime::class || $fqsen === '\\' . LocalDateTime::class || $fqsen === '\\' . \DateTime::class || $fqsen === '\\' . \DateTimeInterface::class) {
                 return PropertyTypeFactory::getDateTime();
             } elseif ($fqsen === '\\' . LocalTime::class) {
                 return PropertyTypeFactory::getTime();

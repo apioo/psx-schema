@@ -23,6 +23,7 @@ namespace PSX\Schema\Parser\Popo\Resolver;
 use PSX\DateTime\LocalDate;
 use PSX\DateTime\LocalDateTime;
 use PSX\DateTime\LocalTime;
+use PSX\DateTime\OffsetDateTime;
 use PSX\Record\Record;
 use PSX\Schema\Parser\Popo\ResolverInterface;
 use PSX\Schema\Type\DefinitionTypeAbstract;
@@ -86,7 +87,7 @@ class Native implements ResolverInterface
             return PropertyTypeFactory::getReference($class);
         } elseif ($name === LocalDate::class) {
             return PropertyTypeFactory::getDate();
-        } elseif ($name === LocalDateTime::class || $name === \DateTime::class) {
+        } elseif ($name === OffsetDateTime::class || $name === LocalDateTime::class || $name === \DateTime::class) {
             return PropertyTypeFactory::getDateTime();
         } elseif ($name === LocalTime::class) {
             return PropertyTypeFactory::getTime();

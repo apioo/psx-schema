@@ -25,6 +25,7 @@ use ArrayIterator;
 use PSX\DateTime\LocalDate;
 use PSX\DateTime\LocalDateTime;
 use PSX\DateTime\LocalTime;
+use PSX\DateTime\OffsetDateTime;
 use PSX\Record\Record;
 use PSX\Schema\Exception\TraverserException;
 use PSX\Schema\Type\ArrayDefinitionType;
@@ -42,7 +43,9 @@ use PSX\Schema\VisitorInterface;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;
+use ReflectionNamedType;
 use ReflectionParameter;
+use ReflectionUnionType;
 use stdClass;
 
 /**
@@ -85,7 +88,7 @@ class TypeVisitor implements VisitorInterface
                     $name = $mapping[$key] ?? $key;
 
                     $method = $class->getMethod('set' . ucfirst($name));
-                    $method->invokeArgs($record, [$value]);
+                    $method->invokeArgs($record, [$this->adaptValue($value, $method->getParameters()[0] ?? null)]);
                 } catch (ReflectionException) {
                     // method does not exist
                 }
@@ -198,9 +201,9 @@ class TypeVisitor implements VisitorInterface
         return $result;
     }
 
-    public function visitDateTime(string $data, StringPropertyType $type, string $path): LocalDateTime
+    public function visitDateTime(string $data, StringPropertyType $type, string $path): OffsetDateTime
     {
-        $result = LocalDateTime::parse($data);
+        $result = OffsetDateTime::parse($data);
 
         if ($this->validator !== null) {
             $this->validator->validate($path, $result);
@@ -218,6 +221,26 @@ class TypeVisitor implements VisitorInterface
         }
 
         return $result;
+    }
+
+    /**
+     * Models which still use a LocalDateTime for a date-time value receive a LocalDateTime
+     */
+    private function adaptValue(mixed $value, ?ReflectionParameter $parameter): mixed
+    {
+        if (!$value instanceof OffsetDateTime) {
+            return $value;
+        }
+
+        $type = $parameter?->getType();
+        $types = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
+        $names = array_map(fn($type) => $type instanceof ReflectionNamedType ? $type->getName() : null, $types);
+
+        if (in_array(LocalDateTime::class, $names, true) && !in_array(OffsetDateTime::class, $names, true)) {
+            return LocalDateTime::from($value->toDateTime());
+        }
+
+        return $value;
     }
 
     /**
@@ -249,7 +272,7 @@ class TypeVisitor implements VisitorInterface
 
             $parameter = $parameters[$name] ?? null;
             if ($parameter instanceof ReflectionParameter) {
-                $arguments[$parameter->getName()] = $value;
+                $arguments[$parameter->getName()] = $this->adaptValue($value, $parameter);
             }
         }
 

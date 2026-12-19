@@ -20,9 +20,9 @@
 
 namespace PSX\Schema\Generator\Type;
 
+use PSX\DateTime\OffsetDateTime;
 use Psr\Http\Message\StreamInterface;
 use PSX\DateTime\LocalDate;
-use PSX\DateTime\LocalDateTime;
 use PSX\DateTime\LocalTime;
 use PSX\Record\Record;
 use PSX\Schema\ContentType;
@@ -99,7 +99,7 @@ class Php extends GeneratorAbstract
     {
         return match ($format) {
             Format::DATE => '\\' . LocalDate::class,
-            Format::DATETIME => '\\' . LocalDateTime::class,
+            Format::DATETIME => '\\' . OffsetDateTime::class,
             Format::TIME => '\\' . LocalTime::class,
         };
     }
