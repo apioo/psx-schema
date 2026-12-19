@@ -10,35 +10,44 @@ class Author implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
     #[Nullable(false)]
     protected string $title;
+
     #[Description('We will send no spam to this address')]
     #[Nullable(true)]
     protected ?string $email = null;
+
     /**
      * @var array<string>|null
      */
     protected ?array $categories = null;
+
     /**
      * @var array<Location>|null
      */
     #[Description('Array of locations')]
     protected ?array $locations = null;
+
     protected ?Location $origin = null;
+
     public function setTitle(string $title): void
     {
         $this->title = $title;
     }
+
     public function getTitle(): string
     {
         return $this->title;
     }
+
     public function setEmail(?string $email): void
     {
         $this->email = $email;
     }
+
     public function getEmail(): ?string
     {
         return $this->email;
     }
+
     /**
      * @param array<string>|null $categories
      */
@@ -46,6 +55,7 @@ class Author implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->categories = $categories;
     }
+
     /**
      * @return array<string>|null
      */
@@ -53,6 +63,7 @@ class Author implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->categories;
     }
+
     /**
      * @param array<Location>|null $locations
      */
@@ -60,6 +71,7 @@ class Author implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->locations = $locations;
     }
+
     /**
      * @return array<Location>|null
      */
@@ -67,14 +79,17 @@ class Author implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->locations;
     }
+
     public function setOrigin(?Location $origin): void
     {
         $this->origin = $origin;
     }
+
     public function getOrigin(): ?Location
     {
         return $this->origin;
     }
+
     /**
      * @return \PSX\Record\RecordInterface<mixed>
      */
@@ -89,6 +104,7 @@ class Author implements \JsonSerializable, \PSX\Record\RecordableInterface
         $record->put('origin', $this->origin);
         return $record;
     }
+
     public function jsonSerialize(): object
     {
         return (object) $this->toRecord()->getAll();

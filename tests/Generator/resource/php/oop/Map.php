@@ -9,22 +9,27 @@ declare(strict_types = 1);
 class Map implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
     protected ?int $totalResults = null;
+
     /**
      * @var P
      */
     protected mixed $parent = null;
+
     /**
      * @var array<T>|null
      */
     protected ?array $entries = null;
+
     public function setTotalResults(?int $totalResults): void
     {
         $this->totalResults = $totalResults;
     }
+
     public function getTotalResults(): ?int
     {
         return $this->totalResults;
     }
+
     /**
      * @param P $parent
      */
@@ -32,6 +37,7 @@ class Map implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->parent = $parent;
     }
+
     /**
      * @return P
      */
@@ -39,6 +45,7 @@ class Map implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->parent;
     }
+
     /**
      * @param array<T>|null $entries
      */
@@ -46,6 +53,7 @@ class Map implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->entries = $entries;
     }
+
     /**
      * @return array<T>|null
      */
@@ -53,6 +61,7 @@ class Map implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->entries;
     }
+
     /**
      * @return \PSX\Record\RecordInterface<mixed>
      */
@@ -65,6 +74,7 @@ class Map implements \JsonSerializable, \PSX\Record\RecordableInterface
         $record->put('entries', $this->entries);
         return $record;
     }
+
     public function jsonSerialize(): object
     {
         return (object) $this->toRecord()->getAll();

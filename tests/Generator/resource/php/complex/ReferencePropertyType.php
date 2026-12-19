@@ -11,20 +11,25 @@ class ReferencePropertyType extends PropertyType implements \JsonSerializable, \
 {
     #[Description('The target type, this must be a key which is available at the definitions map')]
     protected ?string $target = null;
+
     /**
      * @var \PSX\Record\Record<string>|null
      */
     #[Description('A map where the key is the name of the generic and the value must point to a key under the definitions keyword. This can be used in case the target points to a type which contains generics, then it is possible to replace those generics with a concrete type')]
     protected ?\PSX\Record\Record $template = null;
+
     protected ?string $type = 'reference';
+
     public function setTarget(?string $target): void
     {
         $this->target = $target;
     }
+
     public function getTarget(): ?string
     {
         return $this->target;
     }
+
     /**
      * @param \PSX\Record\Record<string>|null $template
      */
@@ -32,6 +37,7 @@ class ReferencePropertyType extends PropertyType implements \JsonSerializable, \
     {
         $this->template = $template;
     }
+
     /**
      * @return \PSX\Record\Record<string>|null
      */
@@ -39,14 +45,17 @@ class ReferencePropertyType extends PropertyType implements \JsonSerializable, \
     {
         return $this->template;
     }
+
     public function setType(?string $type): void
     {
         $this->type = $type;
     }
+
     public function getType(): ?string
     {
         return $this->type;
     }
+
     /**
      * @return \PSX\Record\RecordInterface<mixed>
      */
@@ -59,6 +68,7 @@ class ReferencePropertyType extends PropertyType implements \JsonSerializable, \
         $record->put('type', $this->type);
         return $record;
     }
+
     public function jsonSerialize(): object
     {
         return (object) $this->toRecord()->getAll();

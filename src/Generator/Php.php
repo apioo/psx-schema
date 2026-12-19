@@ -28,6 +28,7 @@ use PhpParser\PrettyPrinter;
 use PSX\Record\Record;
 use PSX\Record\RecordableInterface;
 use PSX\Record\RecordInterface;
+use PSX\Schema\Generator\Code\PhpPrinter;
 use PSX\Schema\Generator\Normalizer\NormalizerInterface;
 use PSX\Schema\Generator\Type\GeneratorInterface;
 use PSX\Schema\Type\ArrayDefinitionType;
@@ -53,7 +54,7 @@ class Php extends CodeGeneratorAbstract
         parent::__construct($config);
 
         $this->factory = new BuilderFactory();
-        $this->printer = new PrettyPrinter\Standard();
+        $this->printer = new PhpPrinter();
     }
 
     public function getFileName(string $file): string
@@ -91,7 +92,11 @@ class Php extends CodeGeneratorAbstract
 
         $class = $this->factory->class($name->getClass());
         $class->implement('\\' . \JsonSerializable::class, '\\' . RecordableInterface::class);
-        $class->setDocComment($this->buildComment($tags));
+        // an empty doc comment would be printed as an additional empty line
+        $comment = $this->buildComment($tags);
+        if ($comment !== '') {
+            $class->setDocComment($comment);
+        }
 
         $attributes = $this->getAttributesForDefinition($origin, $uses);
         foreach ($attributes as $attribute) {

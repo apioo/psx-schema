@@ -11,58 +11,77 @@ use PSX\Schema\Attribute\Nullable;
 class News implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
     protected ?Meta $config = null;
+
     /**
      * @var \PSX\Record\Record<string>|null
      */
     protected ?\PSX\Record\Record $inlineConfig = null;
+
     /**
      * @var \PSX\Record\Record<string>|null
      */
     protected ?\PSX\Record\Record $mapTags = null;
+
     /**
      * @var \PSX\Record\Record<Author>|null
      */
     protected ?\PSX\Record\Record $mapReceiver = null;
+
     /**
      * @var array<string>|null
      */
     protected ?array $tags = null;
+
     /**
      * @var array<Author>|null
      */
     protected ?array $receiver = null;
+
     /**
      * @var array<array<float>>|null
      */
     protected ?array $data = null;
+
     protected ?bool $read = null;
+
     #[Nullable(false)]
     protected Author $author;
+
     protected ?Meta $meta = null;
     protected ?\PSX\DateTime\LocalDate $sendDate = null;
     protected ?\PSX\DateTime\LocalDateTime $readDate = null;
+
     #[Deprecated(true)]
     protected ?float $price = null;
+
     protected ?int $rating = null;
+
     #[Description('Contains the "main" content of the news entry')]
     #[Nullable(false)]
     protected string $content;
+
     protected ?string $question = null;
     protected ?string $version = '1.0';
     protected ?\PSX\DateTime\LocalTime $coffeeTime = null;
+
     #[Key('g-recaptcha-response')]
     protected ?string $captcha = null;
+
     #[Key('media.fields')]
     protected ?string $mediaFields = null;
+
     protected mixed $payload = null;
+
     public function setConfig(?Meta $config): void
     {
         $this->config = $config;
     }
+
     public function getConfig(): ?Meta
     {
         return $this->config;
     }
+
     /**
      * @param \PSX\Record\Record<string>|null $inlineConfig
      */
@@ -70,6 +89,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->inlineConfig = $inlineConfig;
     }
+
     /**
      * @return \PSX\Record\Record<string>|null
      */
@@ -77,6 +97,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->inlineConfig;
     }
+
     /**
      * @param \PSX\Record\Record<string>|null $mapTags
      */
@@ -84,6 +105,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->mapTags = $mapTags;
     }
+
     /**
      * @return \PSX\Record\Record<string>|null
      */
@@ -91,6 +113,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->mapTags;
     }
+
     /**
      * @param \PSX\Record\Record<Author>|null $mapReceiver
      */
@@ -98,6 +121,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->mapReceiver = $mapReceiver;
     }
+
     /**
      * @return \PSX\Record\Record<Author>|null
      */
@@ -105,6 +129,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->mapReceiver;
     }
+
     /**
      * @param array<string>|null $tags
      */
@@ -112,6 +137,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->tags = $tags;
     }
+
     /**
      * @return array<string>|null
      */
@@ -119,6 +145,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->tags;
     }
+
     /**
      * @param array<Author>|null $receiver
      */
@@ -126,6 +153,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->receiver = $receiver;
     }
+
     /**
      * @return array<Author>|null
      */
@@ -133,6 +161,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->receiver;
     }
+
     /**
      * @param array<array<float>>|null $data
      */
@@ -140,6 +169,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         $this->data = $data;
     }
+
     /**
      * @return array<array<float>>|null
      */
@@ -147,118 +177,147 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
     {
         return $this->data;
     }
+
     public function setRead(?bool $read): void
     {
         $this->read = $read;
     }
+
     public function getRead(): ?bool
     {
         return $this->read;
     }
+
     public function setAuthor(Author $author): void
     {
         $this->author = $author;
     }
+
     public function getAuthor(): Author
     {
         return $this->author;
     }
+
     public function setMeta(?Meta $meta): void
     {
         $this->meta = $meta;
     }
+
     public function getMeta(): ?Meta
     {
         return $this->meta;
     }
+
     public function setSendDate(?\PSX\DateTime\LocalDate $sendDate): void
     {
         $this->sendDate = $sendDate;
     }
+
     public function getSendDate(): ?\PSX\DateTime\LocalDate
     {
         return $this->sendDate;
     }
+
     public function setReadDate(?\PSX\DateTime\LocalDateTime $readDate): void
     {
         $this->readDate = $readDate;
     }
+
     public function getReadDate(): ?\PSX\DateTime\LocalDateTime
     {
         return $this->readDate;
     }
+
     public function setPrice(?float $price): void
     {
         $this->price = $price;
     }
+
     public function getPrice(): ?float
     {
         return $this->price;
     }
+
     public function setRating(?int $rating): void
     {
         $this->rating = $rating;
     }
+
     public function getRating(): ?int
     {
         return $this->rating;
     }
+
     public function setContent(string $content): void
     {
         $this->content = $content;
     }
+
     public function getContent(): string
     {
         return $this->content;
     }
+
     public function setQuestion(?string $question): void
     {
         $this->question = $question;
     }
+
     public function getQuestion(): ?string
     {
         return $this->question;
     }
+
     public function setVersion(?string $version): void
     {
         $this->version = $version;
     }
+
     public function getVersion(): ?string
     {
         return $this->version;
     }
+
     public function setCoffeeTime(?\PSX\DateTime\LocalTime $coffeeTime): void
     {
         $this->coffeeTime = $coffeeTime;
     }
+
     public function getCoffeeTime(): ?\PSX\DateTime\LocalTime
     {
         return $this->coffeeTime;
     }
+
     public function setCaptcha(?string $captcha): void
     {
         $this->captcha = $captcha;
     }
+
     public function getCaptcha(): ?string
     {
         return $this->captcha;
     }
+
     public function setMediaFields(?string $mediaFields): void
     {
         $this->mediaFields = $mediaFields;
     }
+
     public function getMediaFields(): ?string
     {
         return $this->mediaFields;
     }
+
     public function setPayload(mixed $payload): void
     {
         $this->payload = $payload;
     }
+
     public function getPayload(): mixed
     {
         return $this->payload;
     }
+
     /**
      * @return \PSX\Record\RecordInterface<mixed>
      */
@@ -289,6 +348,7 @@ class News implements \JsonSerializable, \PSX\Record\RecordableInterface
         $record->put('payload', $this->payload);
         return $record;
     }
+
     public function jsonSerialize(): object
     {
         return (object) $this->toRecord()->getAll();

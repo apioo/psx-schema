@@ -16,22 +16,27 @@ abstract class CollectionPropertyType extends PropertyType implements \JsonSeria
 {
     protected ?PropertyType $schema = null;
     protected ?string $type = null;
+
     public function setSchema(?PropertyType $schema): void
     {
         $this->schema = $schema;
     }
+
     public function getSchema(): ?PropertyType
     {
         return $this->schema;
     }
+
     public function setType(?string $type): void
     {
         $this->type = $type;
     }
+
     public function getType(): ?string
     {
         return $this->type;
     }
+
     /**
      * @return \PSX\Record\RecordInterface<mixed>
      */
@@ -43,6 +48,7 @@ abstract class CollectionPropertyType extends PropertyType implements \JsonSeria
         $record->put('type', $this->type);
         return $record;
     }
+
     public function jsonSerialize(): object
     {
         return (object) $this->toRecord()->getAll();

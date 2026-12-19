@@ -10,14 +10,17 @@ use PSX\Schema\Attribute\Description;
 class AnyPropertyType extends PropertyType implements \JsonSerializable, \PSX\Record\RecordableInterface
 {
     protected ?string $type = 'any';
+
     public function setType(?string $type): void
     {
         $this->type = $type;
     }
+
     public function getType(): ?string
     {
         return $this->type;
     }
+
     /**
      * @return \PSX\Record\RecordInterface<mixed>
      */
@@ -28,6 +31,7 @@ class AnyPropertyType extends PropertyType implements \JsonSerializable, \PSX\Re
         $record->put('type', $this->type);
         return $record;
     }
+
     public function jsonSerialize(): object
     {
         return (object) $this->toRecord()->getAll();
