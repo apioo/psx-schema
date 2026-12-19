@@ -1,4 +1,3 @@
-use crate::property_type::PropertyType;
 use serde::{Deserialize, Serialize};
 
 /// Represents a generic value which can be replaced with a concrete type

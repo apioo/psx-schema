@@ -1,4 +1,3 @@
-use crate::property_type::PropertyType;
 use serde::{Deserialize, Serialize};
 
 /// Represents an any value which allows any kind of value

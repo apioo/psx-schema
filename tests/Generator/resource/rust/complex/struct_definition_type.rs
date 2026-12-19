@@ -1,4 +1,3 @@
-use crate::definition_type::DefinitionType;
 use crate::property_type::PropertyType;
 use crate::reference_property_type::ReferencePropertyType;
 use serde::{Deserialize, Serialize};

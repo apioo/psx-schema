@@ -1,4 +1,3 @@
-use crate::property_type::PropertyType;
 use serde::{Deserialize, Serialize};
 
 /// Represents a reference to a definition type

@@ -1,5 +1,4 @@
 use crate::human_type::HumanType;
-use crate::map::Map;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

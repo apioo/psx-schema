@@ -1,4 +1,3 @@
-use crate::collection_property_type::CollectionPropertyType;
 use crate::property_type::PropertyType;
 use serde::{Deserialize, Serialize};
 

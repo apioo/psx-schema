@@ -1,4 +1,3 @@
-use crate::scalar_property_type::ScalarPropertyType;
 use serde::{Deserialize, Serialize};
 
 /// Represents an integer value

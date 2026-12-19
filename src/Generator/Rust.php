@@ -300,6 +300,8 @@ class Rust extends CodeGeneratorAbstract
         // the properties of the parent are merged into the struct, so we need the parent only if a property uses it
         $parent = $origin instanceof StructDefinitionType ? $origin->getParent()?->getTarget() : null;
         if (!empty($parent)) {
+            // the refs contain the namespace, so the parent must be qualified in the same way
+            $parent = implode(':', TypeUtil::split($parent));
             $struct = new StructDefinitionType();
             $struct->setProperties($origin->getProperties() ?? []);
             if (!in_array($parent, TypeUtil::findRefs($struct), true)) {

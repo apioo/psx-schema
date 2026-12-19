@@ -1,5 +1,4 @@
 use crate::human_type::HumanType;
-use crate::map::Map;
 use crate::student::Student;
 use serde::{Deserialize, Serialize};
 
