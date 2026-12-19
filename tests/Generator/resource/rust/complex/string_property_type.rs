@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 /// Represents a string value
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "string")]
 pub struct StringPropertyType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
@@ -13,9 +13,6 @@ pub struct StringPropertyType {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nullable: Option<bool>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
 
     /// Optional a default value for this property
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// Represents a map which contains a dynamic set of key value entries of the same type
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "map")]
 pub struct MapPropertyType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
@@ -16,9 +16,6 @@ pub struct MapPropertyType {
     pub nullable: Option<bool>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub schema: Option<PropertyType>,
+    pub schema: Option<Box<PropertyType>>,
 }
 

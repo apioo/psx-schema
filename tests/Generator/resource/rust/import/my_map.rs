@@ -1,5 +1,4 @@
 use crate::human_type::HumanType;
-use crate::student::Student;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

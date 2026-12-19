@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 /// Represents a reference to a definition type
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "reference")]
 pub struct ReferencePropertyType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
@@ -13,9 +13,6 @@ pub struct ReferencePropertyType {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nullable: Option<bool>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
 
     /// The target type, this must be a key which is available at the definitions map
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -5,16 +5,13 @@ use serde::{Deserialize, Serialize};
 
 /// A struct represents a class/structure with a fix set of defined properties
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "struct")]
 pub struct StructDefinitionType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
 
     /// Indicates whether this is a base structure, default is false. If true the structure is used a base type, this means it is not possible to create an instance from this structure
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -10,19 +10,42 @@ use crate::string_property_type::StringPropertyType;
 use serde::{Deserialize, Serialize};
 
 /// Base property type
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PropertyType {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub deprecated: Option<bool>,
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub enum PropertyType {
+    AnyPropertyType(AnyPropertyType),
+    ArrayPropertyType(ArrayPropertyType),
+    BooleanPropertyType(BooleanPropertyType),
+    GenericPropertyType(GenericPropertyType),
+    IntegerPropertyType(IntegerPropertyType),
+    MapPropertyType(MapPropertyType),
+    NumberPropertyType(NumberPropertyType),
+    ReferencePropertyType(ReferencePropertyType),
+    StringPropertyType(StringPropertyType),
+}
 
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+impl Default for PropertyType {
+    fn default() -> Self {
+        PropertyType::AnyPropertyType(AnyPropertyType::default())
+    }
+}
 
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub nullable: Option<bool>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
+impl<'de> Deserialize<'de> for PropertyType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("any") => serde_json::from_value(value).map(PropertyType::AnyPropertyType),
+            Some("array") => serde_json::from_value(value).map(PropertyType::ArrayPropertyType),
+            Some("boolean") => serde_json::from_value(value).map(PropertyType::BooleanPropertyType),
+            Some("generic") => serde_json::from_value(value).map(PropertyType::GenericPropertyType),
+            Some("integer") => serde_json::from_value(value).map(PropertyType::IntegerPropertyType),
+            Some("map") => serde_json::from_value(value).map(PropertyType::MapPropertyType),
+            Some("number") => serde_json::from_value(value).map(PropertyType::NumberPropertyType),
+            Some("reference") => serde_json::from_value(value).map(PropertyType::ReferencePropertyType),
+            Some("string") => serde_json::from_value(value).map(PropertyType::StringPropertyType),
+            _ => return Err(serde::de::Error::custom("unknown type of PropertyType")),
+        }
+        .map_err(serde::de::Error::custom)
+    }
 }
 

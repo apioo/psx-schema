@@ -27,6 +27,7 @@ use PSX\Schema\Type\ArrayDefinitionType;
 use PSX\Schema\Type\DefinitionTypeAbstract;
 use PSX\Schema\Type\MapDefinitionType;
 use PSX\Schema\Type\ReferencePropertyType;
+use PSX\Schema\Type\Factory\PropertyTypeFactory;
 use PSX\Schema\Type\StringPropertyType;
 use PSX\Schema\Type\StructDefinitionType;
 use PSX\Schema\TypeUtil;
@@ -40,6 +41,8 @@ use PSX\Schema\TypeUtil;
  */
 class Rust extends CodeGeneratorAbstract
 {
+    use DiscriminatorTrait;
+
     public function getFileName(string $file): string
     {
         return $file . '.rs';
@@ -62,6 +65,17 @@ class Rust extends CodeGeneratorAbstract
 
     protected function writeStruct(Code\Name $name, array $properties, ?string $extends, ?array $generics, ?array $templates, StructDefinitionType $origin): string
     {
+        $variants = $this->getUnionVariants($origin);
+        if (!empty($variants)) {
+            return $this->writeUnion($name, $variants, (string) $origin->getDiscriminator());
+        }
+
+        [$discriminator, $value] = $this->getUnionMembership($name->getRaw());
+        if ($discriminator !== null) {
+            // the discriminator is written by serde
+            $properties = array_values(array_filter($properties, fn(Code\Property $property) => $property->getName()->getRaw() !== $discriminator));
+        }
+
         $code = '#[derive(Debug, Clone, Default, Serialize, Deserialize)]' . "\n";
         $generic = !empty($generics) && empty($templates) ? '<' . implode(', ', $generics) . '>' : '';
 
@@ -69,6 +83,10 @@ class Rust extends CodeGeneratorAbstract
         $camelCase = $this->isCamelCase($properties);
         if ($camelCase) {
             $code.= '#[serde(rename_all = "camelCase")]' . "\n";
+        }
+
+        if ($discriminator !== null) {
+            $code.= '#[serde(tag = "' . $discriminator . '", rename = "' . $value . '")]' . "\n";
         }
 
         $code.= 'pub struct ' . $name->getClass() . $generic . ' {' . "\n";
@@ -115,6 +133,52 @@ class Rust extends CodeGeneratorAbstract
         }
 
         $code.= implode("\n", $fields);
+        $code.= '}' . "\n";
+
+        return $code;
+    }
+
+    /**
+     * The variants write the discriminator value by themselves, so the enum is untagged for serialization, to decode a
+     * value we select the variant based on the discriminator
+     *
+     * @param array<string, string> $variants
+     */
+    private function writeUnion(Code\Name $name, array $variants, string $discriminator): string
+    {
+        $union = $name->getClass();
+        $classes = [];
+        foreach ($variants as $variant => $value) {
+            $classes[$this->normalizer->class($variant)] = $value;
+        }
+
+        $first = (string) array_key_first($classes);
+
+        $code = '#[derive(Debug, Clone, Serialize)]' . "\n";
+        $code.= '#[serde(untagged)]' . "\n";
+        $code.= 'pub enum ' . $union . ' {' . "\n";
+        foreach ($classes as $class => $value) {
+            $code.= $this->indent . $class . '(' . $class . '),' . "\n";
+        }
+        $code.= '}' . "\n";
+        $code.= "\n";
+        $code.= 'impl Default for ' . $union . ' {' . "\n";
+        $code.= '    fn default() -> Self {' . "\n";
+        $code.= '        ' . $union . '::' . $first . '(' . $first . '::default())' . "\n";
+        $code.= '    }' . "\n";
+        $code.= '}' . "\n";
+        $code.= "\n";
+        $code.= 'impl<\'de> Deserialize<\'de> for ' . $union . ' {' . "\n";
+        $code.= '    fn deserialize<D: serde::Deserializer<\'de>>(deserializer: D) -> Result<Self, D::Error> {' . "\n";
+        $code.= '        let value = serde_json::Value::deserialize(deserializer)?;' . "\n";
+        $code.= '        match value.get("' . $discriminator . '").and_then(serde_json::Value::as_str) {' . "\n";
+        foreach ($classes as $class => $value) {
+            $code.= '            Some("' . $value . '") => serde_json::from_value(value).map(' . $union . '::' . $class . '),' . "\n";
+        }
+        $code.= '            _ => return Err(serde::de::Error::custom("unknown ' . $discriminator . ' of ' . $union . '")),' . "\n";
+        $code.= '        }' . "\n";
+        $code.= '        .map_err(serde::de::Error::custom)' . "\n";
+        $code.= '    }' . "\n";
         $code.= '}' . "\n";
 
         return $code;
@@ -195,6 +259,22 @@ class Rust extends CodeGeneratorAbstract
         $visited[$target] = true;
 
         $type = $this->definitions->getType($target);
+
+        // a union contains all of its variants
+        if ($type instanceof StructDefinitionType) {
+            $variants = $this->getUnionVariants($type);
+            foreach (array_keys($variants) as $variant) {
+                $property = PropertyTypeFactory::getReference($variant);
+                if ($this->isReachable($property, $className, $visited)) {
+                    return true;
+                }
+            }
+
+            if (!empty($variants)) {
+                return false;
+            }
+        }
+
         while ($type instanceof StructDefinitionType) {
             foreach ($type->getProperties() ?? [] as $property) {
                 if ($property instanceof ReferencePropertyType && $this->isReachable($property, $className, $visited)) {
@@ -213,7 +293,19 @@ class Rust extends CodeGeneratorAbstract
     {
         $imports = [];
 
-        $refs = TypeUtil::findRefs($origin);
+        // a union only references its variants
+        $variants = $origin instanceof StructDefinitionType ? $this->getUnionVariants($origin) : [];
+        $refs = !empty($variants) ? array_keys($variants) : TypeUtil::findRefs($origin);
+
+        // the properties of the parent are merged into the struct, so we need the parent only if a property uses it
+        $parent = $origin instanceof StructDefinitionType ? $origin->getParent()?->getTarget() : null;
+        if (!empty($parent)) {
+            $struct = new StructDefinitionType();
+            $struct->setProperties($origin->getProperties() ?? []);
+            if (!in_array($parent, TypeUtil::findRefs($struct), true)) {
+                $refs = array_values(array_diff($refs, [$parent]));
+            }
+        }
         foreach ($refs as $ref) {
             [$ns, $name] = TypeUtil::split($ref);
             if ($this->normalizer->class($name) === $className->getClass()) {

@@ -1,23 +1,30 @@
 use crate::array_definition_type::ArrayDefinitionType;
-use crate::definition_type::DefinitionType;
 use crate::map_definition_type::MapDefinitionType;
-use crate::property_type::PropertyType;
 use serde::{Deserialize, Serialize};
 
 /// Base collection type
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CollectionDefinitionType {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub deprecated: Option<bool>,
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub enum CollectionDefinitionType {
+    ArrayDefinitionType(ArrayDefinitionType),
+    MapDefinitionType(MapDefinitionType),
+}
 
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+impl Default for CollectionDefinitionType {
+    fn default() -> Self {
+        CollectionDefinitionType::ArrayDefinitionType(ArrayDefinitionType::default())
+    }
+}
 
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub schema: Option<PropertyType>,
+impl<'de> Deserialize<'de> for CollectionDefinitionType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("array") => serde_json::from_value(value).map(CollectionDefinitionType::ArrayDefinitionType),
+            Some("map") => serde_json::from_value(value).map(CollectionDefinitionType::MapDefinitionType),
+            _ => return Err(serde::de::Error::custom("unknown type of CollectionDefinitionType")),
+        }
+        .map_err(serde::de::Error::custom)
+    }
 }
 

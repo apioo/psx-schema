@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 /// Represents an any value which allows any kind of value
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "any")]
 pub struct AnyPropertyType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
@@ -13,8 +13,5 @@ pub struct AnyPropertyType {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nullable: Option<bool>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
 }
 

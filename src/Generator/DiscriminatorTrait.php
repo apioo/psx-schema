@@ -20,13 +20,13 @@
 
 namespace PSX\Schema\Generator;
 
+use PSX\Schema\DefinitionsInterface;
 use PSX\Schema\Exception\GeneratorException;
-use PSX\Schema\Type\ArrayPropertyType;
 use PSX\Schema\Type\CollectionPropertyType;
-use PSX\Schema\Type\MapPropertyType;
 use PSX\Schema\Type\PropertyTypeAbstract;
 use PSX\Schema\Type\ReferencePropertyType;
 use PSX\Schema\Type\StructDefinitionType;
+use PSX\Schema\TypeUtil;
 
 /**
  * DiscriminatorTrait
@@ -105,6 +105,71 @@ trait DiscriminatorTrait
         }
 
         return [$mapping, $discriminator];
+    }
+
+    /**
+     * In case the struct is a discriminated union this returns all variants, this is used by languages which have no
+     * inheritance and must therefore generate a separate union type
+     *
+     * @return array<string, string> name of the variant type and its discriminator value
+     */
+    private function getUnionVariants(StructDefinitionType $type): array
+    {
+        [$mapping, $discriminator] = $this->getDiscriminatorType($type);
+        if (empty($mapping) || empty($discriminator)) {
+            return [];
+        }
+
+        $variants = [];
+        foreach ($mapping as $name => $value) {
+            [$ns, $typeName] = TypeUtil::split((string) $name);
+            if ($ns !== DefinitionsInterface::SELF_NAMESPACE || !$this->definitions->hasType($typeName)) {
+                continue;
+            }
+
+            // a union can not contain itself
+            $variant = $this->definitions->getType($typeName);
+            if (!$variant instanceof StructDefinitionType || $variant === $type) {
+                continue;
+            }
+
+            $variants[$typeName] = (string) $value;
+        }
+
+        return $variants;
+    }
+
+    /**
+     * Returns all unions which contain the provided type, the type must write the discriminator value
+     *
+     * @return array{string|null, string|null, list<string>} discriminator, value and names of the union types
+     * @throws GeneratorException
+     */
+    private function getUnionMembership(string $typeName): array
+    {
+        $discriminator = null;
+        $value = null;
+        $unions = [];
+        foreach ($this->definitions->getTypes(DefinitionsInterface::SELF_NAMESPACE) as $unionName => $type) {
+            if (!$type instanceof StructDefinitionType) {
+                continue;
+            }
+
+            $variants = $this->getUnionVariants($type);
+            if (!isset($variants[$typeName])) {
+                continue;
+            }
+
+            if ($discriminator !== null && ($discriminator !== $type->getDiscriminator() || $value !== $variants[$typeName])) {
+                throw new GeneratorException('Type "' . $typeName . '" is used in multiple unions with different discriminator values');
+            }
+
+            $discriminator = $type->getDiscriminator();
+            $value = $variants[$typeName];
+            $unions[] = (string) $unionName;
+        }
+
+        return [$discriminator, $value, $unions];
     }
 
     private function resolveReference(ReferencePropertyType $property): ?StructDefinitionType

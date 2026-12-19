@@ -3,11 +3,8 @@ use serde::{Deserialize, Serialize};
 
 /// Represents a float value
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "number")]
 pub struct NumberPropertyType {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
-
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,
 

@@ -4,13 +4,10 @@ use serde::{Deserialize, Serialize};
 
 /// Represents an array which contains a dynamic list of values of the same type
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "type", rename = "array")]
 pub struct ArrayDefinitionType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub schema: Option<PropertyType>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub _type: Option<String>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<bool>,

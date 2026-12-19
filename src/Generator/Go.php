@@ -41,6 +41,8 @@ use PSX\Schema\TypeUtil;
  */
 class Go extends CodeGeneratorAbstract
 {
+    use DiscriminatorTrait;
+
     public function getFileName(string $file): string
     {
         if (str_ends_with($file, '_test')) {
@@ -68,6 +70,13 @@ class Go extends CodeGeneratorAbstract
 
     protected function writeStruct(Code\Name $name, array $properties, ?string $extends, ?array $generics, ?array $templates, StructDefinitionType $origin): string
     {
+        $variants = $this->getUnionVariants($origin);
+        if (!empty($variants)) {
+            return $this->writeUnion($name, $variants, (string) $origin->getDiscriminator());
+        }
+
+        [$discriminator, $value] = $this->getUnionMembership($name->getRaw());
+
         $generic = '';
         if (!empty($generics) && empty($templates)) {
             $types = [];
@@ -81,6 +90,11 @@ class Go extends CodeGeneratorAbstract
 
         foreach ($properties as $property) {
             /** @var Code\Property $property */
+            // the discriminator is written by the marshal method
+            if ($property->getName()->getRaw() === $discriminator) {
+                continue;
+            }
+
             $origin = $property->getOrigin();
             $optional = $property->isNullable() !== false;
 
@@ -95,6 +109,82 @@ class Go extends CodeGeneratorAbstract
             $code.= $this->indent . $property->getName()->getProperty() . ' ' . $ref . $property->getType() . ' `json:"' . $property->getName()->getRaw() . $omitEmpty . '"`' . "\n";
         }
 
+        $code.= '}' . "\n";
+
+        if ($discriminator !== null) {
+            $code.= $this->writeVariantMarshal($name->getClass(), $discriminator, (string) $value);
+        }
+
+        return $code;
+    }
+
+    /**
+     * Go has no union types, so we create an interface which is implemented by every variant and a struct which holds
+     * the value, the struct is needed to decode the value based on the discriminator
+     *
+     * @param array<string, string> $variants
+     */
+    private function writeUnion(Code\Name $name, array $variants, string $discriminator): string
+    {
+        $union = $name->getClass();
+        $classes = [];
+        foreach ($variants as $variant => $value) {
+            $classes[$this->normalizer->class($variant)] = $value;
+        }
+
+        $code = '// ' . $union . 'Variant is implemented by ' . implode(', ', array_keys($classes)) . "\n";
+        $code.= 'type ' . $union . 'Variant interface {' . "\n";
+        $code.= "\t" . 'is' . $union . '()' . "\n";
+        $code.= '}' . "\n";
+        $code.= "\n";
+
+        foreach ($classes as $class => $value) {
+            $code.= 'func (' . $class . ') is' . $union . '() {}' . "\n";
+        }
+
+        $code.= "\n";
+        $code.= '// ' . $union . ' is a discriminated union, use a type switch on the value to access the variant' . "\n";
+        $code.= 'type ' . $union . ' struct {' . "\n";
+        $code.= "\t" . 'Value ' . $union . 'Variant' . "\n";
+        $code.= '}' . "\n";
+        $code.= "\n";
+        $code.= 'func (u ' . $union . ') MarshalJSON() ([]byte, error) {' . "\n";
+        $code.= "\t" . 'return json.Marshal(u.Value)' . "\n";
+        $code.= '}' . "\n";
+        $code.= "\n";
+        $code.= 'func (u *' . $union . ') UnmarshalJSON(data []byte) error {' . "\n";
+        $code.= "\t" . 'var head struct {' . "\n";
+        $code.= "\t\t" . 'Discriminator string `json:"' . $discriminator . '"`' . "\n";
+        $code.= "\t" . '}' . "\n";
+        $code.= "\t" . 'if err := json.Unmarshal(data, &head); err != nil {' . "\n";
+        $code.= "\t\t" . 'return err' . "\n";
+        $code.= "\t" . '}' . "\n";
+        $code.= "\n";
+        $code.= "\t" . 'switch head.Discriminator {' . "\n";
+        foreach ($classes as $class => $value) {
+            $code.= "\t" . 'case "' . $value . '":' . "\n";
+            $code.= "\t\t" . 'var value ' . $class . "\n";
+            $code.= "\t\t" . 'err := json.Unmarshal(data, &value)' . "\n";
+            $code.= "\t\t" . 'u.Value = value' . "\n";
+            $code.= "\t\t" . 'return err' . "\n";
+        }
+        $code.= "\t" . '}' . "\n";
+        $code.= "\n";
+        $code.= "\t" . 'return fmt.Errorf("unknown ' . $discriminator . ' of ' . $union . ': %q", head.Discriminator)' . "\n";
+        $code.= '}' . "\n";
+
+        return $code;
+    }
+
+    private function writeVariantMarshal(string $class, string $discriminator, string $value): string
+    {
+        $code = "\n";
+        $code.= 'func (v ' . $class . ') MarshalJSON() ([]byte, error) {' . "\n";
+        $code.= "\t" . 'type alias ' . $class . "\n";
+        $code.= "\t" . 'return json.Marshal(struct {' . "\n";
+        $code.= "\t\t" . 'Discriminator string `json:"' . $discriminator . '"`' . "\n";
+        $code.= "\t\t" . 'alias' . "\n";
+        $code.= "\t" . '}{"' . $value . '", alias(v)})' . "\n";
         $code.= '}' . "\n";
 
         return $code;
@@ -139,6 +229,19 @@ class Go extends CodeGeneratorAbstract
     {
         $imports = [];
         $refs = TypeUtil::findRefs($origin);
+
+        if ($origin instanceof StructDefinitionType) {
+            if (!empty($this->getUnionVariants($origin))) {
+                // the variants are located in the same package
+                return ['import (' . "\n\t" . '"encoding/json"' . "\n\t" . '"fmt"' . "\n" . ')'];
+            }
+
+            if ($this->getUnionMembership($className->getRaw())[0] !== null) {
+                $imports[] = 'import (' . "\n\t" . '"encoding/json"' . "\n" . ')';
+            }
+        }
+
+        $namespaces = [];
         foreach ($refs as $ref) {
             [$ns, $name] = TypeUtil::split($ref);
 
@@ -149,10 +252,10 @@ class Go extends CodeGeneratorAbstract
             }
 
             if ($ns !== DefinitionsInterface::SELF_NAMESPACE && $this->mapping[$ns]) {
-                $imports[$ns] = 'import "' . $this->mapping[$ns] . '"';
+                $namespaces[$ns] = 'import "' . $this->mapping[$ns] . '"';
             }
         }
 
-        return array_values($imports);
+        return array_merge($imports, array_values($namespaces));
     }
 }
