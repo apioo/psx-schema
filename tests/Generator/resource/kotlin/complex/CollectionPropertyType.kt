@@ -4,12 +4,14 @@ import com.fasterxml.jackson.annotation.*
 /**
  * Base collection property type
  */
-open abstract class CollectionPropertyType : PropertyType (
-    @JsonProperty("schema")
-    var schema: PropertyType? = null,
-
-    @JsonProperty("type")
-    var type: String? = null,
-
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+@JsonSubTypes(
+    JsonSubTypes.Type(value = ArrayPropertyType::class, name = "array"),
+    JsonSubTypes.Type(value = MapPropertyType::class, name = "map")
 )
+open abstract class CollectionPropertyType : PropertyType() {
+    @JsonProperty("schema")
+    var schema: PropertyType? = null
+
+}
 

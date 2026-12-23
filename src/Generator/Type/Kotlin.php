@@ -35,9 +35,9 @@ class Kotlin extends GeneratorAbstract
     public function getContentType(ContentType $contentType, int $context): string
     {
         return match ($contentType->getShape()) {
-            ContentType::BINARY => 'java.io.InputStream',
-            ContentType::FORM => $context & self::CONTEXT_CLIENT ? 'java.util.List<org.apache.hc.core5.http.NameValuePair>' : 'org.springframework.util.MultiValueMap<String, String>',
-            ContentType::JSON => $context & self::CONTEXT_CLIENT ? 'Object' : 'String',
+            ContentType::BINARY => 'ByteArray',
+            ContentType::FORM => $context & self::CONTEXT_CLIENT ? 'List<org.apache.hc.core5.http.NameValuePair>' : 'org.springframework.util.MultiValueMap<String, String>',
+            ContentType::JSON => $context & self::CONTEXT_CLIENT ? 'Any' : 'String',
             ContentType::MULTIPART => $context & self::CONTEXT_CLIENT ? 'org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder' : 'reactor.core.publisher.Mono<org.springframework.util.MultiValueMap<String, org.springframework.http.codec.multipart.Part>>',
             default => $this->getString(),
         };

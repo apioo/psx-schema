@@ -20,6 +20,7 @@
 
 namespace PSX\Schema\Generator;
 
+use PSX\Schema\Generator\Normalizer\NormalizerInterface;
 use PSX\Schema\Generator\Type\GeneratorInterface;
 use PSX\Schema\Type\ArrayDefinitionType;
 use PSX\Schema\Type\DefinitionTypeAbstract;
@@ -45,9 +46,30 @@ class Kotlin extends CodeGeneratorAbstract
         return new Type\Kotlin($mapping, $this->normalizer);
     }
 
+    protected function newNormalizer(): NormalizerInterface
+    {
+        return new Normalizer\Kotlin();
+    }
+
     protected function writeStruct(Code\Name $name, array $properties, ?string $extends, ?array $generics, ?array $templates, StructDefinitionType $origin): string
     {
-        $code = 'open ' . ($origin->getBase() === true ? 'abstract ' : '') . 'class ' . $name->getClass();
+        $code = '';
+
+        $discriminator = $origin->getDiscriminator();
+        if ($discriminator !== null) {
+            $code.= '@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "' . $discriminator . '")' . "\n";
+        }
+
+        $mapping = $origin->getMapping();
+        if ($mapping !== null) {
+            $types = [];
+            foreach ($mapping as $class => $value) {
+                $types[] = $this->indent . 'JsonSubTypes.Type(value = ' . $this->normalizer->class($class) . '::class, name = "' . addcslashes($value, '"\\$') . '")';
+            }
+            $code.= '@JsonSubTypes(' . "\n" . implode(',' . "\n", $types) . "\n" . ')' . "\n";
+        }
+
+        $code.= 'open ' . ($origin->getBase() === true ? 'abstract ' : '') . 'class ' . $name->getClass();
 
         if (!empty($generics)) {
             $code.= $this->generator->getGenericDefinition($generics);
@@ -60,7 +82,13 @@ class Kotlin extends CodeGeneratorAbstract
             }
         }
 
-        $code.= ' (' . "\n";
+        // the discriminator is written by Jackson through the type info
+        $properties = array_filter($properties, fn(Code\Property $property) => !$this->isDiscriminator($property->getName()->getRaw(), $origin));
+
+        // a subclass can not pass its own properties to the constructor of the parent, so it declares them in the body
+        // and calls the constructor of the parent without arguments, which requires that the parent has defaults
+        $inherits = !empty($extends);
+        $code.= $inherits ? '() {' . "\n" : ' (' . "\n";
 
         $sortedProperties = array_merge(
             $this->getPropertiesByNullable($properties, false),
@@ -69,13 +97,13 @@ class Kotlin extends CodeGeneratorAbstract
 
         foreach ($sortedProperties as $property) {
             /** @var Code\Property $property */
-            $nullable = $property->isNullable() === false ? '' : '?';
+            $nullable = $property->isNullable() === false && !$inherits ? '' : '?';
 
             $default = '';
             $defaultValue = $property->getDefault();
             if ($defaultValue !== null) {
                 $default = ' = "' . addcslashes($defaultValue, '"\\') . '"';
-            } elseif ($property->isNullable() !== false)  {
+            } elseif ($property->isNullable() !== false || $inherits)  {
                 $default = ' = null';
             }
 
@@ -85,11 +113,11 @@ class Kotlin extends CodeGeneratorAbstract
                 $code.= $this->indent . '@Deprecated(message = "Deprecated", level = DeprecationLevel.WARNING)' . "\n";
             }
 
-            $code.= $this->indent . 'var ' . $property->getName()->getProperty() . ': ' . $property->getType() . $nullable . $default . ',' . "\n";
+            $code.= $this->indent . 'var ' . $property->getName()->getProperty() . ': ' . $property->getType() . $nullable . $default . ($inherits ? '' : ',') . "\n";
             $code.= "\n";
         }
 
-        $code.= ')' . "\n";
+        $code.= $inherits ? '}' . "\n" : ')' . "\n";
 
         return $code;
     }
@@ -135,6 +163,22 @@ class Kotlin extends CodeGeneratorAbstract
         }
 
         return $code;
+    }
+
+    private function isDiscriminator(string $propertyName, StructDefinitionType $type): bool
+    {
+        if ($type->getDiscriminator() === $propertyName) {
+            return true;
+        }
+
+        $target = $type->getParent()?->getTarget();
+        if (empty($target)) {
+            return false;
+        }
+
+        $parent = $this->definitions->getType($target);
+
+        return $parent instanceof StructDefinitionType && $this->isDiscriminator($propertyName, $parent);
     }
 
     private function getImports(DefinitionTypeAbstract $origin): array
