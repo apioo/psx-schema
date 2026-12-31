@@ -34,11 +34,6 @@ use PSX\Record\Record;
 class Config extends Record
 {
     public const string NAMESPACE_NAME = 'namespace';
-
-    /**
-     * @deprecated the constant name NAMESPACE is deprecated since PHP 8.6, use NAMESPACE_NAME instead
-     */
-    public const string NAMESPACE = self::NAMESPACE_NAME;
     public const string MAPPING = 'mapping';
     public const string INDENT = 'indent';
     public const string HEADING = 'heading';
